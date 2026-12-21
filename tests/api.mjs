@@ -11,6 +11,7 @@ const comments = Array.from({ length: 5 }, (_, i) => ({
     email: 'author@example.org',
     body: 'Comment ' + i,
 }));
+const avatars = new Map();
 let disconnect = true;
 let unavailable = true;
 const slowComments = Promise.withResolvers();
@@ -18,6 +19,26 @@ createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const pathname = url.pathname.replace(/^\/run-\d+\//, '/');
     const { searchParams } = url;
+    if (/^\/fixtures\/avatars\/\d+\/[a-f0-9]{32}\.webp$/.test(pathname)) {
+        if (req.method === 'PUT') {
+            const chunks = [];
+            for await (const chunk of req) chunks.push(chunk);
+            avatars.set(pathname, Buffer.concat(chunks));
+            return res.end();
+        }
+        if (req.method === 'DELETE') {
+            avatars.delete(pathname);
+            res.writeHead(204);
+            return res.end();
+        }
+        const image = avatars.get(pathname);
+        if (!image) {
+            res.writeHead(404);
+            return res.end();
+        }
+        res.setHeader('Content-Type', 'image/webp');
+        return res.end(image);
+    }
     if (/^\/fixtures\/covers\/\d+\.webp$/.test(pathname)) {
         res.setHeader('Content-Type', 'image/webp');
         return res.end(Buffer.from('UklGRioAAABXRUJQVlA4IB4AAABwAQCdASoEAAMAAUAmJZwCdAFAAAD+89ra4GRZAAA=', 'base64'));

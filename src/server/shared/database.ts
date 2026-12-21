@@ -5,9 +5,13 @@ import { DatabaseSync } from 'node:sqlite';
 
 let connection: DatabaseSync | undefined;
 
+export function databasePath() {
+    return process.env.POSTFOLD_AUTH_DB || '.data/accounts.sqlite';
+}
+
 export function database() {
     if (connection) return connection;
-    const path = process.env.POSTFOLD_AUTH_DB || '.data/accounts.sqlite';
+    const path = databasePath();
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     const db = new DatabaseSync(path);
     db.exec(`
@@ -15,10 +19,6 @@ export function database() {
     CREATE TABLE IF NOT EXISTS accounts (
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
       salt BLOB NOT NULL, password_hash BLOB NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS avatars (
-      account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
-      image BLOB NOT NULL
     );
     CREATE TABLE IF NOT EXISTS comments (
       id INTEGER PRIMARY KEY,
@@ -36,6 +36,8 @@ export function database() {
       digest TEXT PRIMARY KEY, total INTEGER NOT NULL, expires INTEGER NOT NULL
     );
   `);
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('accounts') WHERE name='avatar_key'").get())
+        db.exec('ALTER TABLE accounts ADD COLUMN avatar_key TEXT');
     connection = db;
     return db;
 }

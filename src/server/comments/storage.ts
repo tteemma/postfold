@@ -1,4 +1,5 @@
 import 'server-only';
+import { avatarUrl } from '../avatars';
 import type { Account, CommentData } from '@/shared/contracts';
 import { database } from '../shared/database';
 import { findComments } from './repository';
@@ -29,9 +30,8 @@ export function storedComments(postId: number): CommentData[] {
     const rows = database()
         .prepare(
             `
-    SELECT c.id,c.body,c.parent_key,a.id AS author_id,a.name,v.image
+    SELECT c.id,c.body,c.parent_key,a.id AS author_id,a.name,a.avatar_key
     FROM comments c JOIN accounts a ON a.id=c.account_id
-    LEFT JOIN avatars v ON v.account_id=a.id
     WHERE c.post_id=? ORDER BY c.id
   `,
         )
@@ -42,8 +42,7 @@ export function storedComments(postId: number): CommentData[] {
         let author = authors.get(id);
         if (!author) {
             author = { id, name: String(row.name) };
-            if (row.image instanceof Uint8Array)
-                author.avatar = 'data:image/webp;base64,' + Buffer.from(row.image).toString('base64');
+            author.avatar = avatarUrl(id, row.avatar_key);
             authors.set(id, author);
         }
         return {

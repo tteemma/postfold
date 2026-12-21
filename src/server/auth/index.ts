@@ -1,6 +1,7 @@
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
+import { avatarUrl } from '../avatars';
 import type { Account } from '@/shared/contracts';
 import { database } from '../shared/database';
 
@@ -16,14 +17,13 @@ export async function getAccount(): Promise<Account | null> {
     if (!token) return null;
     const row = database()
         .prepare(
-            `SELECT id,name,image FROM accounts JOIN sessions
-    ON accounts.id = sessions.account_id LEFT JOIN avatars ON avatars.account_id = accounts.id WHERE digest = ? AND expires > ?`,
+            `SELECT id,name,avatar_key FROM accounts JOIN sessions
+    ON accounts.id = sessions.account_id WHERE digest = ? AND expires > ?`,
         )
         .get(digest(token), Date.now());
     if (!row) return null;
     const account: Account = { id: Number(row.id), name: String(row.name) };
-    if (row.image instanceof Uint8Array)
-        account.avatar = 'data:image/webp;base64,' + Buffer.from(row.image).toString('base64');
+    account.avatar = avatarUrl(account.id, row.avatar_key);
     return account;
 }
 

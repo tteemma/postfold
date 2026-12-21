@@ -305,7 +305,16 @@ test('profile changes update comments and survive signing back in', async ({ pag
     await dialog.getByText('Save changes').click();
     await expect(dialog).toBeHidden();
     const user = page.getByLabel('Account, Mira');
-    await expect(user.locator('img')).toHaveAttribute('src', /^data:image\/webp/);
+    await expect(user.locator('img')).toHaveAttribute('src', /^\/api\/avatars\/\d+\/[a-f0-9]{32}\.webp$/);
+    const url = (await user.locator('img').getAttribute('src'))!;
+    const stored = (path: string) => page.request.get(path.replace('/api/', 'http://127.0.0.1:3217/fixtures/'));
+    expect((await stored(url)).status()).toBe(200);
+    const response = await page.request.get(url);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toBe('image/webp');
+    expect(response.headers()['cache-control']).toContain('immutable');
+    expect((await response.body()).toString('ascii', 8, 12)).toBe('WEBP');
+    await expect(first.locator('img')).toHaveAttribute('src', url);
     await expect(first).toContainText('Mira');
     await expect(first.locator('img')).toBeVisible();
     await user.click();
@@ -314,13 +323,27 @@ test('profile changes update comments and survive signing back in', async ({ pag
     await dialog.getByLabel('Email').fill(email);
     await dialog.getByLabel('Password').fill(password);
     await dialog.getByRole('button', { name: 'Sign in' }).click();
-    await expect(user.locator('img')).toBeVisible();
+    await expect(user.locator('img')).toHaveAttribute('src', url);
+    await user.click();
+    await dialog
+        .getByLabel('Profile photo')
+        .setInputFiles({ name: 'replacement.png', mimeType: 'image/png', buffer: photo });
+    await expect(dialog.locator('img')).toHaveAttribute('src', /^blob:/);
+    await dialog.getByText('Save changes').click();
+    await expect(dialog).toBeHidden();
+    const replacement = (await user.locator('img').getAttribute('src'))!;
+    expect(replacement).not.toBe(url);
+    expect((await page.request.get(url)).status()).toBe(404);
+    expect((await stored(url)).status()).toBe(404);
+    expect((await page.request.get(replacement)).status()).toBe(200);
     await user.click();
     await dialog.getByText('Remove photo').click();
     await dialog.getByText('Save changes').click();
     await expect(dialog).toBeHidden();
     await page.reload();
     await expect(user).toHaveText('M');
+    expect((await page.request.get(replacement)).status()).toBe(404);
+    expect((await stored(replacement)).status()).toBe(404);
 });
 
 test('public comments and their replies survive logout, reload and another browser session', async ({

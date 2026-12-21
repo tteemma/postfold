@@ -4,6 +4,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { database } from '../shared/database';
 import { refresh } from 'next/cache';
+import { saveProfile } from '../avatars';
 import sharp from 'sharp';
 import { getAccount, endSession, startSession } from './index';
 
@@ -110,16 +111,10 @@ export async function updateProfile(form: FormData) {
             return invalid;
         }
     }
-    const db = database();
-    db.exec('BEGIN IMMEDIATE');
     try {
-        db.prepare('UPDATE accounts SET name=? WHERE id=?').run(name.data, account.id);
-        if (image) db.prepare('INSERT OR REPLACE INTO avatars (account_id,image) VALUES (?,?)').run(account.id, image);
-        else if (form.get('remove') === 'yes') db.prepare('DELETE FROM avatars WHERE account_id=?').run(account.id);
-        db.exec('COMMIT');
-    } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
+        await saveProfile(account.id, name.data, image ?? (form.get('remove') === 'yes' ? null : undefined));
+    } catch {
+        return { error: 'Couldn’t save profile. Please try again.' };
     }
     refresh();
     return { error: '' };

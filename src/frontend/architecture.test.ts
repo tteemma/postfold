@@ -14,7 +14,7 @@ function allowed(from: string, to: string, client: boolean) {
     if (target === 'app') return root === 'app';
     if (target === 'server') {
         if (module === 'actions' && !deep.length) return true;
-        return !client && !module && (root === 'app' || layer === 'pages');
+        return !client && !module && (root === 'app' || root === 'instrumentation.ts' || layer === 'pages');
     }
     if (target !== 'frontend' || !layers.includes(next)) return false;
     if (root === 'frontend' && layer === next && slice === module) return true;
