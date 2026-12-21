@@ -75,3 +75,35 @@ test("unavailable neighbours don't prevent reading a post", async () => {
   );
   expect(await getPostNeighbors(8)).toEqual({ previous: null, next: null });
 });
+
+test("concurrent readers share one GET per post or page with a five-minute TTL", async () => {
+  const fetch = vi.fn(async (url: string, _options: RequestInit) =>
+    Response.json(url.endsWith("/posts/13") ? posts[0] : posts),
+  );
+  vi.stubGlobal("fetch", fetch);
+  const [first, second, page, repeat] = await Promise.all([
+    getPost(13),
+    getPost(13),
+    pageOfPosts(12),
+    pageOfPosts(12),
+  ]);
+  expect(first).toEqual(posts[0]);
+  expect(second).toEqual(first);
+  expect(page.posts).toEqual(posts.slice(0, 12));
+  expect(repeat).toEqual(page);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  for (const call of fetch.mock.calls) {
+    expect(call[1]).toMatchObject({ next: { revalidate: 300 } });
+  }
+});
+
+test("a failed shared read can be retried immediately", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json(posts[0]));
+  vi.stubGlobal("fetch", fetch);
+  await expect(Promise.all([getPost(13), getPost(13)])).rejects.toThrow("503");
+  expect(await getPost(13)).toEqual(posts[0]);
+  expect(fetch).toHaveBeenCalledTimes(2);
+});

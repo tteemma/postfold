@@ -1,6 +1,5 @@
 import "./font/font.css";
 import "@/frontend/app/styles/base.css";
-import { Suspense } from "react";
 import { EmotionRegistry } from "@/frontend/app/providers/emotion-registry";
 import { BookmarksProvider } from "@/frontend/features/bookmark-post";
 import { Header } from "@/frontend/widgets/header";
@@ -24,9 +23,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <EmotionRegistry>
           <BookmarksProvider>
-            <Suspense fallback={null}>
-              <Header />
-            </Suspense>
+            <Header />
             <main>{children}</main>
           </BookmarksProvider>
         </EmotionRegistry>

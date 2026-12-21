@@ -1,7 +1,7 @@
 "use client";
 import { css } from "@emotion/react";
 import styled from "@emotion/styled";
-import Link from "next/link";
+import { NavigationLink } from "./navigation-link";
 import type { ComponentProps } from "react";
 
 const action = css`
@@ -30,7 +30,7 @@ const action = css`
   }
 `;
 
-export const ButtonLink = styled(Link)(action);
+export const ButtonLink = styled(NavigationLink)(action);
 export const ActionLabel = styled.span(action);
 const Control = styled.button<{ variant: "primary" | "icon" | "plain" }>`
   display: flex;

@@ -1,11 +1,10 @@
 "use client";
-import Link from "next/link";
 import { ArrowRight, SunMedium } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import type { Post } from "@/shared/contracts";
 import { postUrl } from "@/frontend/shared/lib/routes";
-import { ActionLabel } from "@/frontend/shared/ui";
-import { Cover } from "./cover";
+import { ActionLabel, NavigationLink } from "@/frontend/shared/ui";
+import { Cover, rememberPreview } from "./cover";
 import { Card } from "./card-styles";
 
 type Props = {
@@ -15,11 +14,17 @@ type Props = {
   action: ReactNode;
 };
 export function PostCard({ post, view, eager, action }: Props) {
+  const image = useRef<HTMLImageElement>(null);
   const featured = view === "featured";
   return (
     <Card className={"card " + view}>
-      <Link href={postUrl(post.id)} prefetch={false}>
+      <NavigationLink
+        href={postUrl(post.id)}
+        prefetch={false}
+        onNavigate={() => rememberPreview(post.id, image.current)}
+      >
         <Cover
+          ref={image}
           id={post.id}
           large={featured}
           list={view === "list"}
@@ -44,7 +49,7 @@ export function PostCard({ post, view, eager, action }: Props) {
             </ActionLabel>
           )}
         </div>
-      </Link>
+      </NavigationLink>
       {action}
     </Card>
   );

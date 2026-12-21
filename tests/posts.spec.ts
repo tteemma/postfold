@@ -200,3 +200,57 @@ test("media endpoint returns cacheable WebP and rejects unrecognized keys", asyn
   expect((await request.get("/api/covers/bad-key")).status()).toBe(404);
   expect((await request.get("/covers/8.webp")).status()).toBe(404);
 });
+
+test("slow navigation keeps the card and then its preview until the reader image loads", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const card = page.locator('.card a[href="/post-8"]');
+  await card.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      card.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+
+  const post = Promise.withResolvers<void>();
+  const image = Promise.withResolvers<void>();
+  await page.route(
+    (url) => url.pathname === "/post-8",
+    async (route) => {
+      await post.promise;
+      await route.continue();
+    },
+  );
+  await page.route(
+    (url) => url.searchParams.get("url") === "/api/covers/8",
+    async (route) => {
+      await image.promise;
+      await route.continue();
+    },
+  );
+  const status = page.getByRole("status", { name: "Loading page" });
+  try {
+    await card.click();
+    await expect(status).toBeVisible();
+    await expect(card).toBeInViewport();
+    post.resolve();
+    const cover = page.locator("article .cover");
+    await expect(cover).toHaveCSS("background-image", /data:image/);
+    await expect(status).toHaveCount(0);
+    const box = await cover.boundingBox();
+    image.resolve();
+    await expect
+      .poll(() =>
+        cover
+          .locator("img")
+          .evaluate((img: HTMLImageElement) => img.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+    expect(await cover.boundingBox()).toEqual(box);
+  } finally {
+    post.resolve();
+    image.resolve();
+  }
+});

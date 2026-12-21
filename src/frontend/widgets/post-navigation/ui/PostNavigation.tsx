@@ -1,6 +1,5 @@
 "use client";
 import styled from "@emotion/styled";
-import Link from "next/link";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -10,7 +9,7 @@ import {
 import { BookmarkButton } from "@/frontend/features/bookmark-post";
 import type { Post } from "@/shared/contracts";
 import { commentsUrl, postUrl } from "@/frontend/shared/lib/routes";
-import { ButtonLink } from "@/frontend/shared/ui";
+import { ButtonLink, NavigationLink } from "@/frontend/shared/ui";
 
 type Neighbors = { previous: number | null; next: number | null };
 
@@ -25,12 +24,12 @@ export function PostNavigation({
     <Row aria-label="Post navigation">
       {neighbors ? (
         <>
-          <Link href="/">
+          <NavigationLink href="/">
             <ArrowLeft size={18} /> All posts
-          </Link>
+          </NavigationLink>
           <div>
             {neighbors.previous && (
-              <Link
+              <NavigationLink
                 href={postUrl(neighbors.previous)}
                 rel="prev"
                 prefetch={false}
@@ -38,10 +37,10 @@ export function PostNavigation({
               >
                 <ChevronLeft size={18} />
                 Previous
-              </Link>
+              </NavigationLink>
             )}
             {neighbors.next && (
-              <Link
+              <NavigationLink
                 href={postUrl(neighbors.next)}
                 rel="next"
                 prefetch={false}
@@ -49,16 +48,16 @@ export function PostNavigation({
               >
                 Next
                 <ChevronRight size={18} />
-              </Link>
+              </NavigationLink>
             )}
           </div>
         </>
       ) : (
         <>
-          <Link href={postUrl(post.id)}>
+          <NavigationLink href={postUrl(post.id)}>
             <ArrowLeft size={18} />
             Back to post
-          </Link>
+          </NavigationLink>
           <BookmarkButton post={post} labelled />
         </>
       )}
