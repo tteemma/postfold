@@ -6,7 +6,6 @@ import { useState, type ReactNode } from "react";
 
 function createRegistry() {
   const cache = createCache({ key: "pf" });
-  // Retain the CSS for each name until Next flushes the current streamed chunk.
   cache.compat = true;
   const insert = cache.insert;
   const names: string[] = [];

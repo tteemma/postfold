@@ -1,43 +1,94 @@
+import { CoverSourceError } from "./source-error";
 import "server-only";
-import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { readObject } from "./s3";
+import { readPhoto } from "./unsplash";
 import sources from "./sources.json";
 
-const bucket = process.env.S3_BUCKET;
-const endpoint = process.env.S3_ENDPOINT;
-const storage = bucket
-  ? new S3Client({
-      endpoint,
-      forcePathStyle: Boolean(endpoint),
-      maxAttempts: 2,
-    })
-  : null;
+type CoverResult =
+  | { status: 200; body: ReadableStream<Uint8Array> }
+  | { status: 404 | 500 | 502 | 504 };
 
-export async function readCover(postId: number) {
+export async function readCover(postId: number): Promise<CoverResult> {
+  const start = Date.now();
+  const bucket = process.env.S3_BUCKET;
   const index = (postId - 1) % sources.length;
   const signal = AbortSignal.timeout(8000);
-  if (storage) {
-    const object = await storage.send(
-      new GetObjectCommand({
-        Bucket: bucket,
-        Key: `covers/${index + 1}.webp`,
-      }),
-      { abortSignal: signal },
+  function failure(status: 404 | 500 | 502 | 504, category: string) {
+    console.error("Cover", {
+      source: bucket ? "s3" : "unsplash",
+      postId,
+      status,
+      category,
+      durationMs: Date.now() - start,
+    });
+    return { status };
+  }
+
+  try {
+    const file = await (bucket
+      ? readObject(bucket, index, signal)
+      : readPhoto(index, signal));
+    if (!file) return failure(404, "missing");
+    if (
+      !file.body ||
+      file.type?.split(";")[0].trim().toLowerCase() !== "image/webp"
+    ) {
+      await file.body?.cancel();
+      return failure(502, "invalid-type");
+    }
+
+    const stream = file.body.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>(),
+      { signal },
     );
-    if (!object.Body || object.ContentType !== "image/webp")
-      throw new Error("Invalid cover object");
-    return object.Body.transformToWebStream();
+    const reader = stream.getReader();
+    const prefix = Buffer.alloc(12);
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    try {
+      while (length < prefix.length) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        const part = value.subarray(0, prefix.length - length);
+        prefix.set(part, length);
+        length += part.length;
+      }
+    } catch {
+      return failure(signal.aborted ? 504 : 502, "header-read");
+    }
+    if (
+      prefix.toString("latin1", 0, 4) !== "RIFF" ||
+      prefix.toString("latin1", 8) !== "WEBP"
+    ) {
+      await reader.cancel();
+      return failure(502, "invalid-format");
+    }
+    return {
+      status: 200,
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const chunk of chunks) controller.enqueue(chunk);
+        },
+        async pull(controller) {
+          try {
+            const { value, done } = await reader.read();
+            if (done) controller.close();
+            else controller.enqueue(value);
+          } catch {
+            failure(signal.aborted ? 504 : 502, "stream");
+            controller.error(new Error("Interrupted cover stream"));
+          }
+        },
+        cancel() {
+          return reader.cancel();
+        },
+      }),
+    };
+  } catch (error) {
+    if (signal.aborted) return failure(504, "timeout");
+    if (error instanceof CoverSourceError)
+      return failure(error.status, "source");
+    return failure(500, "internal");
   }
-  // Standalone deployments can use the original CDN without S3 configuration.
-  const response = await fetch(sources[index], {
-    signal,
-    next: { revalidate: 86400 },
-  });
-  if (
-    !response.ok ||
-    !response.body ||
-    !response.headers.get("content-type")?.startsWith("image/webp")
-  ) {
-    throw new Error("Cover unavailable");
-  }
-  return response.body;
 }

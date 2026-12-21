@@ -4,10 +4,18 @@ import { Bookmark, Newspaper } from "lucide-react";
 import styled from "@emotion/styled";
 import { NavigationLink } from "@/frontend/shared/ui";
 import { usePathname, useSearchParams } from "next/navigation";
+import { isSaved } from "@/frontend/shared/lib/routes";
+import { AccountButton } from "@/frontend/features/account";
 import { ThemeToggle } from "@/frontend/features/switch-theme";
 
 const Bar = styled.header`
   border-bottom: 1px solid var(--line);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pf-enter var(--settle) var(--ease-out);
+    a[aria-current]:after {
+      animation: pf-unfold var(--settle) var(--ease-out);
+    }
+  }
   nav,
   a {
     display: flex;
@@ -52,7 +60,7 @@ const Bar = styled.header`
   @media (max-width: 700px) {
     nav {
       height: 68px;
-      gap: 18px;
+      gap: 12px;
       font-size: 14px;
     }
     .brand {
@@ -66,15 +74,21 @@ const Bar = styled.header`
       display: none;
     }
   }
-  @media (max-width: 374px) {
+  @media (max-width: 430px) {
     nav {
-      gap: 12px;
+      gap: 9px;
     }
     .brand {
       font-size: 21px;
     }
     .brand svg {
       width: 24px;
+    }
+  }
+  @media (max-width: 359px) {
+    .brand {
+      font-size: 0;
+      gap: 0;
     }
   }
 `;
@@ -92,7 +106,7 @@ export function Header() {
 
 function HeaderLinks() {
   const home = usePathname() === "/";
-  const saved = useSearchParams().get("saved") === "1";
+  const saved = isSaved(useSearchParams().getAll("saved"));
   return (
     <>
       <NavigationLink href="/" className="brand">
@@ -122,6 +136,7 @@ function HeaderLinks() {
         Saved
       </NavigationLink>
       <ThemeToggle />
+      <AccountButton />
     </>
   );
 }

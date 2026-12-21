@@ -8,6 +8,12 @@
   --accent: #ec532b;
   --field-border: #898b90;
   --radius: 18px;
+  --radius-small: 12px;
+  --space: 12px;
+  --control-size: 42px;
+  --label: 15px;
+  --shadow-control: 0 1px 5px #18191c21;
+  --press: 0.96;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -89,5 +95,27 @@ h1:first-letter {
 @media (max-width: 374px) {
   :root {
     --content-width: calc(100% - 26px);
+  }
+}
+
+@media (scripting: none) {
+  [data-placeholder] {
+    display: none !important;
+  }
+  body > div[hidden]:has(> [data-stream]) {
+    display: block;
+    width: var(--content-width);
+    margin: 0 auto 50px;
+  }
+  body:has(> div[hidden] > [data-stream]) main {
+    padding-bottom: 0;
+  }
+  [data-stream="discussion"] {
+    max-width: 760px;
+    margin: auto;
+  }
+  [data-stream="inline"] {
+    max-width: 830px;
+    margin: auto;
   }
 }

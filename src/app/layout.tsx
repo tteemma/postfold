@@ -1,8 +1,12 @@
+import { AccountProvider } from "@/frontend/features/account";
+import { getAccount } from "@/server/auth";
 import "./font/font.css";
-import "@/frontend/app/styles/base.css";
-import { EmotionRegistry } from "@/frontend/app/providers/emotion-registry";
+import "./_styles/base.css";
+import "@/frontend/shared/motion/tokens.css";
+import { EmotionRegistry } from "./_providers/emotion-registry";
 import { BookmarksProvider } from "@/frontend/features/bookmark-post";
 import { DiscussionProvider } from "@/frontend/widgets/discussion";
+import { NavigationProvider } from "@/frontend/shared/ui";
 import { Header } from "@/frontend/widgets/header";
 
 export const metadata = {
@@ -10,7 +14,12 @@ export const metadata = {
   description: "Browse posts and join the discussion.",
 };
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const account = await getAccount();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -24,10 +33,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <EmotionRegistry>
           <BookmarksProvider>
-            <Header />
-            <main>
-              <DiscussionProvider>{children}</DiscussionProvider>
-            </main>
+            <NavigationProvider>
+              <AccountProvider account={account}>
+                <Header />
+                <main>
+                  <DiscussionProvider>
+                    {children}
+                  </DiscussionProvider>
+                </main>
+              </AccountProvider>
+            </NavigationProvider>
           </BookmarksProvider>
         </EmotionRegistry>
       </body>
