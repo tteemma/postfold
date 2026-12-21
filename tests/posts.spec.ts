@@ -62,3 +62,51 @@ test("last page and failed submission preserve state", async ({ page }) => {
   await expect(page.locator("textarea")).toHaveValue("fail");
   await expect(page.locator("section")).toHaveCount(5);
 });
+
+test("reading preferences, loaded covers and keyboard bookmarks", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const lead = page.locator(".featured img");
+  await expect
+    .poll(() => lead.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Dark theme" }).click();
+  await page.getByLabel("List view").click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByLabel("Dark theme")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByLabel("List view")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByLabel("Grid view").click();
+  for (const id of [1, 2]) {
+    const button = page.getByLabel("Save post " + id, { exact: true });
+    await button.press("Space");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+  }
+  await page.getByText("Saved", { exact: true }).click();
+  await expect(page.locator(".saved-feed .card")).toHaveCount(2);
+  await page.getByLabel("Save post 2", { exact: true }).press("Space");
+  await expect(page.getByLabel("Save post 1", { exact: true })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(
+    page.getByRole("heading", { name: "Saved posts", exact: true }),
+  ).toBeFocused();
+  await expect(page.getByText("No saved posts yet")).toBeVisible();
+});
+
+test("a dropped connection on a direct post link recovers", async ({
+  page,
+}) => {
+  test.skip(!!process.env.BASE_URL, "Uses the fixture's simulated disconnect");
+  const response = await page.goto("/post-2");
+  expect(response?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "Post title 2" }),
+  ).toBeVisible();
+});

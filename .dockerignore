@@ -6,3 +6,5 @@ playwright-report
 .env*
 .DS_Store
 .git
+.taste-skill
+next-env.d.ts

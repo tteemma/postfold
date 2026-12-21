@@ -11,6 +11,7 @@ const comments = Array.from({ length: 5 }, (_, i) => ({
   email: "author@example.org",
   body: "Comment " + i,
 }));
+let disconnect = true;
 createServer(async (req, res) => {
   const { pathname, searchParams } = new URL(req.url, "http://localhost");
   res.setHeader("Content-Type", "application/json");
@@ -21,6 +22,13 @@ createServer(async (req, res) => {
         posts.slice(offset, offset + Number(searchParams.get("_limit"))),
       ),
     );
+  }
+  if (pathname === "/posts/2") {
+    if (disconnect) {
+      disconnect = false;
+      return req.socket.destroy();
+    }
+    return res.end(JSON.stringify(posts[1]));
   }
   if (pathname === "/posts/1") return res.end(JSON.stringify(posts[0]));
   if (pathname === "/posts/1/comments") {

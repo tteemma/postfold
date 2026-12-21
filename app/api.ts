@@ -22,21 +22,24 @@ const comment = z.object({
 export type CommentData = z.infer<typeof comment>;
 
 export async function request(path: string, data?: z.infer<typeof fields>) {
-  const response = await fetch(
+  const url =
     (process.env.POSTS_ORIGIN || "https://jsonplaceholder.typicode.com") +
-      "/posts" +
-      path,
-    {
-      signal: AbortSignal.timeout(10000),
-      ...(data
-        ? {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data),
-          }
-        : { next: { revalidate: 300 } }),
-    },
-  );
+    "/posts" +
+    path;
+  const signal = AbortSignal.timeout(10000);
+  const read = () => fetch(url, { signal, next: { revalidate: 300 } });
+  const response = data
+    ? await fetch(url, {
+        signal,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      })
+    : await read().catch((error) => {
+        // Retry a dropped connection once, within the original timeout.
+        if (signal.aborted || !(error instanceof TypeError)) throw error;
+        return read();
+      });
   if (response.status === 404 && !data) notFound();
   if (!response.ok) throw Error("Posts API: " + response.status);
   return response.json();

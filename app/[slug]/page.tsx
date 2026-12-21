@@ -20,19 +20,21 @@ export default async function Detail({
     discussion ? getComments(id) : null,
   ]);
   return (
-    <article>
+    <article className={discussion ? "thread" : "reader"}>
       <Link className="back" href={discussion ? "/post-" + id : "/"}>
         <ArrowLeft size={18} />
         {discussion ? "Back to post" : "All posts"}
       </Link>
-      {!discussion && <Cover id={id} />}
-      <small>POST #{id}</small>
-      <h1>{post.title}</h1>
+
+      <div className="subject">
+        {discussion && <Cover id={id} eager />}
+        <h1>{post.title}</h1>
+      </div>
       {comments ? (
         <Discussion key={id} id={id} comments={comments} />
       ) : (
         <>
-          {" "}
+          <Cover id={id} large />
           <p>{post.body}</p>
           <Link className="primary" href={"/post-" + id + "-comments"}>
             <MessagesSquare size={20} />

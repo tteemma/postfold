@@ -1,11 +1,16 @@
 "use client";
-export default function ErrorPage({ reset }: { reset: () => void }) {
+
+import { CloudOff } from "lucide-react";
+
+export default function ErrorPage() {
   return (
-    <>
-      <h1>Couldn’t load posts</h1>
-      <button className="primary" onClick={reset}>
+    <div className="empty">
+      <CloudOff size={36} />
+      <h1>Couldn’t load this page</h1>
+      <p>Check your connection or try again in a moment.</p>
+      <button className="primary" onClick={() => window.location.reload()}>
         Try again
       </button>
-    </>
+    </div>
   );
 }

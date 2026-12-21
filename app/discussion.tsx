@@ -17,7 +17,9 @@ export default function Discussion({
   const [status, setStatus] = useState("");
   return (
     <>
-      <h2>Comments ({items.length})</h2>
+      <h2>
+        Comments <span>{items.length}</span>
+      </h2>
       <form
         method="post"
         onSubmit={async (event) => {
@@ -60,21 +62,31 @@ export default function Discussion({
         <label>
           Comment
           <textarea
+            placeholder="Join the discussion…"
             required
             name="body"
             maxLength={2000}
             disabled={!ready || pending}
           />
         </label>
-        <button className="primary" disabled={!ready || pending}>
-          {pending ? "Posting…" : "Post comment"}
-        </button>
-        <span role="status">{status}</span>
+        <div className="form-actions">
+          <button className="primary" disabled={!ready || pending}>
+            {pending ? "Posting…" : "Post comment"}
+          </button>
+          <span role="status">{status}</span>
+        </div>
       </form>
       {items.map((item, index) => (
         <section key={items.length - index}>
-          <strong>{item.name}</strong>
-          <div>{item.email}</div>
+          <div className="byline">
+            <span aria-hidden="true" className="avatar">
+              {item.email[0]}
+            </span>
+            <div>
+              <strong>{item.name}</strong>
+              <div>{item.email}</div>
+            </div>
+          </div>
           <p>{item.body}</p>
         </section>
       ))}
