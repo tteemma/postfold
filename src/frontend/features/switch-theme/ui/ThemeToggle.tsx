@@ -2,7 +2,27 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
-export default function ThemeToggle() {
+import styled from "@emotion/styled";
+import { Button } from "@/frontend/shared/ui";
+const Toggle = styled(Button)`
+  border: 1px solid var(--line);
+  &:hover {
+    background: var(--wash);
+  }
+  .sun,
+  [data-theme="dark"] & .moon {
+    display: none;
+  }
+  [data-theme="dark"] & .sun {
+    display: block;
+  }
+  @media (max-width: 700px) {
+    width: 38px;
+    height: 38px;
+  }
+`;
+
+export function ThemeToggle() {
   const [dark, setDark] = useState(false);
   useEffect(
     () => setDark(document.documentElement.dataset.theme === "dark"),
@@ -20,14 +40,14 @@ export default function ThemeToggle() {
     }
   }
   return (
-    <button
-      className="theme circle"
+    <Toggle
+      variant="icon"
       aria-label="Dark theme"
       aria-pressed={dark}
       onClick={toggle}
     >
       <Moon className="moon" size={20} />
       <Sun className="sun" size={20} />
-    </button>
+    </Toggle>
   );
 }

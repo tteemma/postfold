@@ -1,6 +1,18 @@
+"use client";
+import styled from "@emotion/styled";
 import Image from "next/image";
 
-export default function Cover({
+const Frame = styled.div`
+  position: relative;
+  overflow: hidden;
+  background: var(--wash);
+  border-radius: var(--radius);
+  aspect-ratio: 1.65;
+  img {
+    object-fit: cover;
+  }
+`;
+export function Cover({
   id,
   large = false,
   list = false,
@@ -13,7 +25,7 @@ export default function Cover({
 }) {
   const file = ((id - 1) % 21) + 1;
   return (
-    <div className="cover">
+    <Frame className="cover">
       <Image
         alt=""
         src={`/covers/${file}.webp`}
@@ -28,6 +40,6 @@ export default function Cover({
               : "(max-width: 640px) 94vw, (max-width: 960px) 45vw, (min-width: 1300px) 384px, 31vw"
         }
       />
-    </div>
+    </Frame>
   );
 }

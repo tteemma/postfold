@@ -1,15 +1,13 @@
-import Link from "next/link";
+import { ButtonLink, EmptyState } from "@/frontend/shared/ui";
 import { FileQuestion } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="empty">
+    <EmptyState>
       <FileQuestion size={36} />
       <h1>Post not found</h1>
       <p>Check the address or pick another post from the feed.</p>
-      <Link href="/" className="primary">
-        Browse posts
-      </Link>
-    </div>
+      <ButtonLink href="/">Browse posts</ButtonLink>
+    </EmptyState>
   );
 }

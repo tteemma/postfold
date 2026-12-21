@@ -1,16 +1,15 @@
 "use client";
 
+import { Button, EmptyState } from "@/frontend/shared/ui";
 import { CloudOff } from "lucide-react";
 
-export default function ErrorPage() {
+export default function ErrorPage({ retry }: { retry: () => void }) {
   return (
-    <div className="empty">
+    <EmptyState>
       <CloudOff size={36} />
       <h1>Couldn’t load this page</h1>
       <p>Check your connection or try again in a moment.</p>
-      <button className="primary" onClick={() => window.location.reload()}>
-        Try again
-      </button>
-    </div>
+      <Button onClick={() => retry()}>Try again</Button>
+    </EmptyState>
   );
 }

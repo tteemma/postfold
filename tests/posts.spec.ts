@@ -110,3 +110,51 @@ test("a dropped connection on a direct post link recovers", async ({
     page.getByRole("heading", { name: "Post title 2" }),
   ).toBeVisible();
 });
+
+test("bookmarks stay in sync on the post, discussion and saved feed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/post-1");
+  const toggle = page.getByRole("button", { name: "Save post 1", exact: true });
+  await expect(toggle).toHaveText("Save");
+  await toggle.click();
+  await expect(toggle).toHaveText("Saved");
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "View comments" }).click();
+  await expect(page).toHaveURL(/\/post-1-comments$/);
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("link", { name: "All posts", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await page.getByRole("link", { name: "Saved", exact: true }).click();
+  await page.locator(".saved-feed .card a").click();
+  await expect(page).toHaveURL(/\/post-1$/);
+  await expect(toggle).toHaveText("Saved");
+});
+
+test("the server renders the post with Emotion styles before hydration", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/post-1");
+    await expect(page.locator("article")).toHaveCSS("max-width", "830px");
+    await expect(page.locator("article h1")).toBeVisible();
+    await expect(page.getByRole("link", { name: "View comments" })).toHaveCSS(
+      "border-radius",
+      "40px",
+    );
+  } finally {
+    await context.close();
+  }
+});
