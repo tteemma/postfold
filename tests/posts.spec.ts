@@ -1,4 +1,49 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+const discussionLink = (page: Page) =>
+  page.getByRole("link", { name: /^\d+ comments?$/ });
+
+async function register(page: Page) {
+  const email = crypto.randomUUID() + "@example.org";
+  const password = crypto.randomUUID();
+  await page.getByRole("button", { name: "Add a comment…" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Create account").click();
+  await dialog.getByLabel("Name", { exact: true }).fill("Demo");
+  await dialog.getByLabel("Email").fill(email);
+  await dialog.getByLabel("Password").fill(password);
+  await dialog.getByRole("button", { name: "Create account" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByLabel("Account, Demo")).toBeVisible();
+  return { email, password };
+}
+
+test("login persists across reloads and logout clears access", async ({
+  page,
+}) => {
+  test.skip(!!process.env.BASE_URL, "Uses an isolated database");
+  await page.goto("/post-1");
+  const { email, password } = await register(page);
+  await page.reload();
+  await page.getByLabel("Account, Demo").click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    page.getByRole("button", { name: "Add a comment…" }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Email").fill(email);
+  await dialog.getByLabel("Password").fill(password + "x");
+  await dialog.getByRole("button", { name: "Sign in" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Incorrect email or password",
+  );
+  await dialog.getByLabel("Password").fill(password);
+  await dialog.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByLabel("Account, Demo")).toBeVisible();
+  await expect(page.getByLabel("Comment", { exact: true })).toBeVisible();
+});
 
 test("pagination, bookmarks and reading", async ({ page }) => {
   await page.goto("/");
@@ -13,15 +58,15 @@ test("pagination, bookmarks and reading", async ({ page }) => {
   await cards.first().locator("a").click();
   await expect(page).toHaveURL(/\/post-1$/);
   await expect(page.locator("article p")).toContainText("quia et suscipit");
-  await page.getByText("View comments").click();
+  await discussionLink(page).click();
   await expect(page).toHaveURL(/\/post-1-comments$/);
 });
 test("mobile deep link and confirmed write", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/post-1-comments");
+  test.skip(!!process.env.BASE_URL, "Writes to the isolated database");
+  await page.goto("/post-4-comments");
   await expect(page.locator("section")).toHaveCount(5);
-  await page.getByLabel("Name").fill("Demo");
-  await page.getByLabel("Email").fill("demo@example.org");
+  await register(page);
   await page.getByLabel("Comment", { exact: true }).fill("Playwright comment");
   await page.getByText("Post comment", { exact: true }).click();
   await expect(page.locator("section")).toHaveCount(6);
@@ -54,8 +99,7 @@ test("last page and failed submission preserve state", async ({ page }) => {
   await expect(page.locator(".card")).toHaveCount(25);
   await expect(more).toHaveCount(0);
   await page.goto("/post-1-comments");
-  await page.getByLabel("Name").fill("Demo");
-  await page.getByLabel("Email").fill("demo@example.org");
+  await register(page);
   await page.locator("textarea").fill("fail");
   await page.getByText("Post comment", { exact: true }).click();
   await expect(page.getByText(/Could not post/)).toBeVisible();
@@ -122,7 +166,7 @@ test("bookmarks stay in sync on the post, discussion and saved feed", async ({
   await expect(toggle).toHaveText("Saved");
   await page.reload();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("link", { name: "View comments" }).click();
+  await discussionLink(page).click();
   await expect(page).toHaveURL(/\/post-1-comments$/);
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await toggle.click();
@@ -150,9 +194,9 @@ test("the server renders the post with Emotion styles before hydration", async (
     await page.goto("/post-1");
     await expect(page.locator("article")).toHaveCSS("max-width", "830px");
     await expect(page.locator("article h1")).toBeVisible();
-    await expect(page.getByRole("link", { name: "View comments" })).toHaveCSS(
+    await expect(page.getByRole("button", { name: "Save post 1" })).toHaveCSS(
       "border-radius",
-      "40px",
+      "32px",
     );
   } finally {
     await context.close();
@@ -168,9 +212,7 @@ test("compact reader, author and navigation at both ends of the feed", async ({
   await expect(page.locator("article p")).toHaveCSS("white-space", "normal");
   const cover = page.locator("article .cover");
   expect((await cover.boundingBox())!.height).toBeLessThanOrEqual(190);
-  await expect(
-    page.getByRole("link", { name: "View comments" }),
-  ).toBeInViewport();
+  await expect(page.getByText("View comments")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Save post 8" }),
   ).toBeInViewport();
@@ -248,6 +290,7 @@ test("slow navigation keeps the card and then its preview until the reader image
           .evaluate((img: HTMLImageElement) => img.naturalWidth),
       )
       .toBeGreaterThan(0);
+    await expect(cover.locator("img")).toHaveCSS("opacity", "1");
     expect(await cover.boundingBox()).toEqual(box);
   } finally {
     post.resolve();
@@ -260,32 +303,28 @@ test("reader and discussion share confirmed comments, replies and likes", async 
 }) => {
   test.skip(!!process.env.BASE_URL, "Uses the local comments fixture");
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/post-1");
+  await page.goto("/post-6");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await expect(page.getByRole("heading", { name: "5 comments" })).toBeVisible();
+  await register(page);
   await button("Sort by").click();
   await page.getByRole("button", { name: /Newest first/ }).click();
   const first = page.locator("section").first();
   await expect(first).toContainText("Comment 4");
   await first.getByRole("button", { name: /Like comment/ }).click();
   await first.getByRole("button", { name: "Reply" }).click();
-  await first.getByLabel("Name").fill("Vera");
-  await first.getByLabel("Email").fill("vera@example.org");
   await first.locator("textarea").fill("A reply");
   await button("Post reply").click();
   await expect(page.getByText("A reply")).toBeVisible();
   await button("All comments").click();
   await button("Without replies").click();
   await expect(page.locator("section")).toHaveCount(4);
-  await button("Add a comment…").click();
-  await page.getByLabel("Name").fill("Bob");
-  await page.getByLabel("Email").fill("bob@example.org");
   await page.getByLabel("Comment", { exact: true }).fill("How about Monday?");
   await button("Post comment").click();
   await expect(first).toContainText("How about Monday?");
-  await page.getByRole("link", { name: "View comments" }).click();
-  await expect(page).toHaveURL(/post-1-comments$/);
+  await discussionLink(page).click();
+  await expect(page).toHaveURL(/post-6-comments$/);
   await expect(page.getByRole("heading", { name: "7 comments" })).toBeVisible();
   await expect(first).toContainText("Comment 4");
   await expect(
@@ -303,4 +342,90 @@ test("reader and discussion share confirmed comments, replies and likes", async 
   expect(
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(375);
+});
+
+test("profile changes update comments and survive signing back in", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  test.skip(!!process.env.BASE_URL, "Writes to the isolated database");
+  await page.goto("/post-5");
+  const { email, password } = await register(page);
+  const editor = page.getByLabel("Comment", { exact: true });
+  await editor.fill("Before changing profile");
+  await page.getByRole("button", { name: "Post comment" }).click();
+  const first = page.locator("section").first();
+  await expect(first).toContainText("Before changing profile");
+  const photo = await page.locator("article .cover").screenshot();
+  await page.getByLabel("Account, Demo").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("Mira");
+  await dialog.getByLabel("Profile photo").setInputFiles({
+    name: "picture.png",
+    mimeType: "image/png",
+    buffer: photo,
+  });
+  await expect(dialog.locator("img")).toBeVisible();
+  await dialog.getByText("Save changes").click();
+  await expect(dialog).toBeHidden();
+  const user = page.getByLabel("Account, Mira");
+  await expect(user.locator("img")).toHaveAttribute("src", /^data:image\/webp/);
+  await expect(first).toContainText("Mira");
+  await expect(first.locator("img")).toBeVisible();
+  await user.click();
+  await dialog.getByText("Sign out").click();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await dialog.getByLabel("Email").fill(email);
+  await dialog.getByLabel("Password").fill(password);
+  await dialog.getByRole("button", { name: "Sign in" }).click();
+  await expect(user.locator("img")).toBeVisible();
+  await user.click();
+  await dialog.getByText("Remove photo").click();
+  await dialog.getByText("Save changes").click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await expect(user).toHaveText("M");
+});
+
+test("public comments and their replies survive logout, reload and another browser session", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.skip(!!process.env.BASE_URL, "Writes to the isolated database");
+  await page.goto("/post-8");
+  await register(page);
+  await page.getByLabel("Comment", { exact: true }).fill("A public thread");
+  await page.getByRole("button", { name: "Post comment" }).click();
+  const root = page.locator("section").filter({ hasText: "A public thread" });
+  await root.getByRole("button", { name: "Reply" }).click();
+  await root.locator("textarea").fill("A durable reply");
+  await root.getByRole("button", { name: "Post reply" }).click();
+  await expect(root).toContainText("A durable reply");
+  await page.getByLabel("Account, Demo").click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    page.getByRole("button", { name: "Add a comment…" }),
+  ).toBeVisible();
+  async function verify(view: Page) {
+    await expect(
+      view.getByRole("heading", { name: "7 comments" }),
+    ).toBeVisible();
+    const thread = view
+      .locator("section")
+      .filter({ hasText: "A public thread" });
+    await expect(thread).toContainText("Demo");
+    await thread.getByRole("button", { name: "1 reply" }).click();
+    await expect(thread).toContainText("A durable reply");
+  }
+  await verify(page);
+  await page.reload();
+  await verify(page);
+  const guest = await browser.newPage({ baseURL });
+  try {
+    await guest.goto("/post-8-comments");
+    await verify(guest);
+  } finally {
+    await guest.close();
+  }
 });

@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests",
@@ -9,7 +11,12 @@ export default defineConfig({
         { command: "node tests/api.mjs", port: 3217 },
         {
           env: {
-            POSTS_ORIGIN: "http://127.0.0.1:3217",
+            POSTFOLD_AUTH_DB: join(
+              tmpdir(),
+              `postfold-test-${Date.now()}`,
+              "accounts.sqlite",
+            ),
+            POSTS_ORIGIN: `http://127.0.0.1:3217/run-${Date.now()}`,
             S3_ENDPOINT: "http://127.0.0.1:3217",
             S3_BUCKET: "fixtures",
             AWS_REGION: "us-east-1",

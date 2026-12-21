@@ -12,10 +12,13 @@ const comments = Array.from({ length: 5 }, (_, i) => ({
   body: "Comment " + i,
 }));
 let disconnect = true;
+let unavailable = true;
+const slowComments = Promise.withResolvers();
 createServer(async (req, res) => {
-  const { pathname, searchParams } = new URL(req.url, "http://localhost");
+  const url = new URL(req.url, "http://localhost");
+  const pathname = url.pathname.replace(/^\/run-\d+\//, "/");
+  const { searchParams } = url;
   if (/^\/fixtures\/covers\/\d+\.webp$/.test(pathname)) {
-    // A 4 × 3 pixel WebP keeps the optimizer test independent of the CDN.
     res.setHeader("Content-Type", "image/webp");
     return res.end(
       Buffer.from(
@@ -26,6 +29,7 @@ createServer(async (req, res) => {
   }
   res.setHeader("Content-Type", "application/json");
   if (pathname === "/posts") {
+    if (!searchParams.has("_limit")) return res.end(JSON.stringify(posts));
     const offset = Number(searchParams.get("_start"));
     return res.end(
       JSON.stringify(
@@ -43,7 +47,23 @@ createServer(async (req, res) => {
   const match = /^\/posts\/([1-9]\d*)$/.exec(pathname);
   if (match && posts[Number(match[1]) - 1])
     return res.end(JSON.stringify(posts[Number(match[1]) - 1]));
-  if (pathname === "/posts/1/comments") {
+  if (pathname === "/release-comments") {
+    slowComments.resolve();
+    return res.end("{}");
+  }
+  if (pathname === "/posts/7/comments") {
+    await slowComments.promise;
+    return res.end(JSON.stringify(comments));
+  }
+  if (pathname === "/posts/3/comments") {
+    if (unavailable) {
+      unavailable = false;
+      res.writeHead(503);
+      return res.end();
+    }
+    return res.end("[]");
+  }
+  if (/^\/posts\/[14568]\/comments$/.test(pathname)) {
     if (req.method === "GET") return res.end(JSON.stringify(comments));
     let raw = "";
     for await (const chunk of req) raw += chunk;
