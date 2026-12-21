@@ -4,13 +4,21 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
     testDir: './tests',
     testMatch: '**/*.spec.ts',
-    use: { baseURL: process.env.BASE_URL || 'http://localhost:3215' },
+    forbidOnly: !!process.env.CI,
+    workers: process.env.CI ? 2 : undefined,
+    reporter: process.env.CI ? [['line'], ['html', { open: 'never' }]] : 'list',
+    use: {
+        baseURL: process.env.BASE_URL || 'http://localhost:3215',
+        trace: process.env.CI ? 'retain-on-failure' : 'off',
+        screenshot: 'only-on-failure',
+    },
     webServer: process.env.BASE_URL
         ? undefined
         : [
               { command: 'node tests/api.mjs', port: 3217 },
               {
                   env: {
+                      POSTFOLD_E2E: '1',
                       POSTFOLD_AUTH_DB: join(tmpdir(), `postfold-test-${Date.now()}`, 'accounts.sqlite'),
                       POSTS_ORIGIN: `http://127.0.0.1:3217/run-${Date.now()}`,
                       S3_ENDPOINT: 'http://127.0.0.1:3217',
