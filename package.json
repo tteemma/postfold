@@ -13,7 +13,9 @@
         "format:check": "prettier --check .",
         "lint": "eslint . --max-warnings=0",
         "lint:fix": "npm run lint -- --fix",
-        "check": "npm run format:check && npm run lint && npm run typecheck && npm test"
+        "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+        "prepare": "husky",
+        "verify": "npm run check && npm run build && npm run test:e2e"
     },
     "keywords": [],
     "author": "",
@@ -48,10 +50,20 @@
         "eslint-config-prettier": "^10.2.0",
         "eslint-plugin-react-hooks": "^7.1.1",
         "globals": "^17.15.0",
+        "husky": "^9.1.7",
         "jsdom": "^31.3.0",
+        "lint-staged": "^17.7.1",
         "prettier": "3.2.5",
         "typescript": "^5.9.3",
         "typescript-eslint": "^8.76.0",
         "vitest": "^5.1.2"
+    },
+    "lint-staged": {
+        "*.{js,mjs,cjs,ts,tsx,mts}": [
+            "prettier --write",
+            "eslint --fix --max-warnings=0"
+        ],
+        "*.{css,json,md,yaml,yml}": "prettier --write",
+        ".prettierrc": "prettier --write"
     }
 }

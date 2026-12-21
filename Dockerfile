@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim AS deps
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+RUN HUSKY=0 npm ci
 
 FROM deps AS seed
 COPY scripts/seed-covers.mjs scripts/
