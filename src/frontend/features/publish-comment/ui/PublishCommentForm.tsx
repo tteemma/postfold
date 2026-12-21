@@ -21,7 +21,8 @@ export function PublishCommentSkeleton() {
 /** Приглашает гостя войти или открывает редактор комментария от имени текущего пользователя. */
 export function PublishCommentForm(props: PublishCommentFormProps) {
     const reply = !!props.parentKey;
-    const { account, openAuth } = useAccount();
+    const account = useAccount((state) => state.account);
+    const openAuth = useAccount((state) => state.openAuth);
     const { body, setBody, status, pending, expanded, expand, emoji, setEmoji, close, submit } = usePublishComment(
         props,
         openAuth,

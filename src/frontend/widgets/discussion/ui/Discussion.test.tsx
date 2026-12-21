@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { AccountContext } from '@/frontend/entities/account';
+import { AccountContext, createAccountStore } from '@/frontend/entities/account';
 import { publish } from '@/server/comments/actions';
 
 import { DiscussionProvider } from './DiscussionProvider';
@@ -33,10 +33,16 @@ test('loading discussion presents one status and no inactive controls', () => {
 const account = { id: 23, name: draft.name };
 const openAuth = vi.fn();
 
+function accountStore(profile: typeof account | null) {
+    const store = createAccountStore(profile);
+    store.setState({ openAuth });
+    return store;
+}
+
 test('guests can open the discussion and are prompted to sign in for comments and replies', async () => {
     const user = userEvent.setup();
     render(
-        <AccountContext value={{ account: null, openAuth, openProfile: vi.fn() }}>
+        <AccountContext value={accountStore(null)}>
             <DiscussionProvider>
                 <Discussion id={9} comments={[previous]} compact />
             </DiscussionProvider>
@@ -53,7 +59,7 @@ test('guests can open the discussion and are prompted to sign in for comments an
 async function compose() {
     const user = userEvent.setup();
     render(
-        <AccountContext value={{ account, openAuth, openProfile: vi.fn() }}>
+        <AccountContext value={accountStore(account)}>
             <DiscussionProvider>
                 <Discussion id={9} comments={[previous]} />
             </DiscussionProvider>
@@ -122,7 +128,7 @@ test('sorts and filters the displayed comments while keeping the total and draft
     const user = userEvent.setup();
     const second = { ...previous, id: 13, name: 'Vera', body: 'Where are you?' };
     render(
-        <AccountContext value={{ account, openAuth, openProfile: vi.fn() }}>
+        <AccountContext value={accountStore(account)}>
             <DiscussionProvider>
                 <Discussion id={9} comments={[previous, second]} />
             </DiscussionProvider>
@@ -162,7 +168,7 @@ test('filtering keeps a reply draft and a pending reply cannot be cancelled', as
     const request = Promise.withResolvers<Awaited<ReturnType<typeof publish>>>();
     vi.mocked(publish).mockReturnValueOnce(request.promise);
     render(
-        <AccountContext value={{ account, openAuth, openProfile: vi.fn() }}>
+        <AccountContext value={accountStore(account)}>
             <DiscussionProvider>
                 <Discussion id={9} compact comments={[previous]} />
             </DiscussionProvider>
@@ -200,7 +206,7 @@ test('expired sessions trigger authentication without losing a draft', async () 
 test('switching accounts hides personal activity and clears unsent drafts', async () => {
     const user = userEvent.setup();
     const view = (id: number) => (
-        <AccountContext value={{ account: { id, name: 'User' }, openAuth, openProfile: vi.fn() }}>
+        <AccountContext value={accountStore({ id, name: 'User' })}>
             <DiscussionProvider>
                 <Discussion id={9} comments={[previous]} />
             </DiscussionProvider>
@@ -221,7 +227,7 @@ test('a zero subscriber threshold includes known zeroes and excludes missing cou
     const user = userEvent.setup();
     const known = { ...previous, id: 13, body: 'Known subscriber count', subscribers: 0 };
     render(
-        <AccountContext value={{ account, openAuth, openProfile: vi.fn() }}>
+        <AccountContext value={accountStore(account)}>
             <DiscussionProvider>
                 <Discussion id={9} comments={[previous, known]} />
             </DiscussionProvider>

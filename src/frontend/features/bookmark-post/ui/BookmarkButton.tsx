@@ -7,9 +7,10 @@ import * as S from './BookmarkButton.styles';
 
 /** Запускает отклик на нажатие только после успешной записи закладок. */
 export function BookmarkButton({ post, labelled = false, onRemove }: BookmarkButtonProps) {
-    const { posts, ready, toggle } = useBookmarks();
+    const ready = useBookmarks((state) => state.ready);
+    const toggle = useBookmarks((state) => state.toggle);
     const [action, setAction] = useState<BookmarkAction>();
-    const active = posts.some((p) => p.id === post.id);
+    const active = useBookmarks((state) => state.posts.some((p) => p.id === post.id));
     return (
         <S.Save
             variant={labelled ? 'plain' : 'icon'}

@@ -10,7 +10,7 @@ import type { DiscussionProps, DiscussionState, Sort, Filters } from './types';
  * Скрытые ветки остаются в списке, чтобы не потерять открытый черновик при смене фильтров.
  */
 export function useDiscussion({ id, comments, compact }: DiscussionProps): DiscussionState {
-    const { account } = useAccount();
+    const account = useAccount((state) => state.account);
     const { activity, update } = useActivity(id);
     const [published, setPublished] = useState<CommentData>();
     const [sort, setSort] = useState<Sort>('top');

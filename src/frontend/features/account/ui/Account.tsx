@@ -1,17 +1,19 @@
 'use client';
 
-import { useEffect, useState, useTransition, useRef, type SubmitEvent } from 'react';
+import { useEffect, useLayoutEffect, useState, useTransition, useRef, type SubmitEvent } from 'react';
+import { useStore } from 'zustand';
 import { CircleUserRound, X } from 'lucide-react';
 import { authenticate } from '@/server/auth/actions';
-import { Avatar, AccountContext, useAccount } from '@/frontend/entities/account';
+import { Avatar, createAccountStore, AccountContext, useAccount } from '@/frontend/entities/account';
 import { Button, TextField, Skeleton } from '@/frontend/shared/ui';
-import type { AccountMode, AccountProviderProps, AccountFormProps } from '../model/types';
+import type { AccountProviderProps, AccountFormProps } from '../model/types';
 import { Profile } from './Profile';
 import * as S from './Account.styles';
 
 /** Открывает профиль текущего пользователя либо приглашает гостя войти. */
 export function AccountButton() {
-    const { account, openProfile } = useAccount();
+    const account = useAccount((state) => state.account);
+    const openProfile = useAccount((state) => state.openProfile);
     return (
         <S.Trigger
             variant='plain'
@@ -35,20 +37,19 @@ export function AccountButton() {
 /** Управляет общим диалогом. Браузер перемещает фокус после монтирования содержимого. */
 export function AccountProvider({ account, children }: AccountProviderProps) {
     const dialog = useRef<HTMLDialogElement>(null);
-    const [mode, setMode] = useState<AccountMode>(null);
+    const [store] = useState(() => createAccountStore(account));
+    const mode = useStore(store, (state) => state.mode);
+    const close = useStore(store, (state) => state.close);
+    useLayoutEffect(() => {
+        store.getState().sync(account);
+    }, [store, account]);
     useEffect(() => {
         if (mode) dialog.current?.showModal();
     }, [mode]);
     return (
-        <AccountContext
-            value={{
-                account,
-                openAuth: () => setMode('auth'),
-                openProfile: () => setMode('profile'),
-            }}
-        >
+        <AccountContext value={store}>
             {children}
-            <S.Panel ref={dialog} aria-labelledby='account-title' onClose={() => setMode(null)}>
+            <S.Panel ref={dialog} aria-labelledby='account-title' onClose={close}>
                 {mode === 'profile' && account ? (
                     <Profile key={account.id} account={account} close={() => dialog.current?.close()} />
                 ) : (

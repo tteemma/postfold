@@ -1,34 +1,42 @@
 import { createContext, useContext } from 'react';
+import { createStore, useStore, type StoreApi } from 'zustand';
 import { useAccount } from '@/frontend/entities/account';
-import type { Activity, ActivityState, ActivityContextValue, PostActivity } from './types';
+import type { Activity, ActivityState, DiscussionStateStore, PostActivity } from './types';
 
 const EMPTY_POST: PostActivity = { added: [], likes: {} };
 
+function activity(post: PostActivity, viewer: string): Activity {
+    return { added: post.added, liked: post.likes[viewer] ?? {} };
+}
+
+/** Создаёт историю публикаций и персональных лайков одного дерева. */
+export function createDiscussionStore() {
+    return createStore<DiscussionStateStore>((set) => ({
+        byPost: {},
+        update(postId, viewer, change) {
+            set(({ byPost }) => {
+                const post = byPost[postId] ?? EMPTY_POST;
+                const next = change(activity(post, viewer));
+                return {
+                    byPost: {
+                        ...byPost,
+                        [postId]: { added: next.added, likes: { ...post.likes, [viewer]: next.liked } },
+                    },
+                };
+            });
+        },
+    }));
+}
+
 /** Отсутствие провайдера отличается от пустой истории вкладки. */
-export const ActivityContext = createContext<ActivityContextValue | null>(null);
+export const ActivityContext = createContext<StoreApi<DiscussionStateStore> | null>(null);
 
 /** Выбирает лайки зрителя и общие публикации только для запрошенного поста. */
 export function useActivity(postId: number): ActivityState {
-    const { account } = useAccount();
-    const key = String(account?.id ?? 'guest');
-    const context = useContext(ActivityContext);
-    if (!context) throw new Error('Missing DiscussionProvider');
-    const [byPost, setByPost] = context;
-    function activity(post: PostActivity): Activity {
-        return { added: post.added, liked: post.likes[key] ?? {} };
-    }
-    function update(change: (prev: Activity) => Activity) {
-        setByPost((prev) => {
-            const post = prev[postId] ?? EMPTY_POST;
-            const next = change(activity(post));
-            return {
-                ...prev,
-                [postId]: {
-                    added: next.added,
-                    likes: { ...post.likes, [key]: next.liked },
-                },
-            };
-        });
-    }
-    return { activity: activity(byPost[postId] ?? EMPTY_POST), update };
+    const viewer = useAccount((state) => String(state.account?.id ?? 'guest'));
+    const store = useContext(ActivityContext);
+    if (!store) throw new Error('Missing DiscussionProvider');
+    const post = useStore(store, (state) => state.byPost[postId] ?? EMPTY_POST);
+    const update = useStore(store, (state) => state.update);
+    return { activity: activity(post, viewer), update: (change) => update(postId, viewer, change) };
 }

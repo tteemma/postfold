@@ -11,8 +11,8 @@ import * as S from './Discussion.styles';
 
 /** При смене зрителя сбрасывает черновики и фильтры, оставляя публикации в провайдере. */
 export function Discussion(props: DiscussionProps) {
-    const { account } = useAccount();
-    return <DiscussionContent key={account?.id ?? 'guest'} {...props} />;
+    const viewer = useAccount((state) => state.account?.id);
+    return <DiscussionContent key={viewer ?? 'guest'} {...props} />;
 }
 
 function DiscussionContent(props: DiscussionProps) {

@@ -1,4 +1,4 @@
-import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import type { ReactNode } from 'react';
 import type { CommentData } from '@/shared/contracts';
 import type { FIELDS } from '../config/filters';
 
@@ -64,8 +64,13 @@ export interface PostActivity {
 /** Активность по ID поста. До первого действия запись может отсутствовать. */
 export type ByPost = Partial<Record<number, PostActivity>>;
 
-/** Состояние провайдера и способ изменить его по предыдущему снимку. */
-export type ActivityContextValue = [ByPost, Dispatch<SetStateAction<ByPost>>];
+/** История текущего дерева обсуждений. */
+export interface DiscussionStateStore {
+    /** Для постов без действий запись отсутствует. */
+    byPost: ByPost;
+    /** Применяет изменение к последней версии активности выбранного зрителя. */
+    update: (postId: number, viewer: string, change: Parameters<ActivityState['update']>[0]) => void;
+}
 
 /** Область видимости активности при переходах между страницами. */
 export interface DiscussionProviderProps {

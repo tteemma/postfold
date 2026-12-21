@@ -1,7 +1,13 @@
 import type { Account } from '@/shared/contracts';
 
 /** Состояние шапки и формы входа для текущего дерева приложения. */
-export interface AccountContextValue {
+export interface AccountState {
+    /** null закрывает диалог, профиль гостя открывает форму входа. */
+    mode: 'auth' | 'profile' | null;
+    /** Принимает обновлённую сессию с сервера, включая выход. */
+    sync: (account: Account | null) => void;
+    /** Сбрасывает режим после закрытия нативного диалога. */
+    close: () => void;
     /** null обозначает гостя. */
     account: Account | null;
     /** Открывает форму входа с возможностью регистрации. */

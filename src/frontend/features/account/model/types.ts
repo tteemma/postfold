@@ -1,9 +1,6 @@
 import type { ReactNode, RefObject, SubmitEventHandler } from 'react';
 import type { Account } from '@/shared/contracts';
 
-/** Запрошенный экран диалога. Гость при запросе профиля попадает на форму входа. */
-export type AccountMode = 'auth' | 'profile' | null;
-
 /** Данные корневого провайдера, общие для шапки и форм публикации. */
 export interface AccountProviderProps {
     /** Публичный профиль из текущей сессии либо null для гостя. */

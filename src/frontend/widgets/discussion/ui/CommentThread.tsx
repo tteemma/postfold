@@ -9,7 +9,8 @@ import * as S from './CommentThread.styles';
 
 /** Держит открытую форму смонтированной даже при скрытии ветки фильтром. */
 export function CommentThread({ id, thread, published, onToggleReplies, hidden, onLike, onReply }: CommentThreadProps) {
-    const { account, openAuth } = useAccount();
+    const account = useAccount((state) => state.account);
+    const openAuth = useAccount((state) => state.openAuth);
     const [replying, setReplying] = useState(false);
     const [expanded, setExpanded] = useState(false);
     if (hidden && !replying) return null;

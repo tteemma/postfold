@@ -15,12 +15,13 @@ import * as S from './PostFeed.styles';
 /** Общая лента выделяет первый пост, а закладки показывают все карточки в одной группе. */
 export function PostFeed({ initial, saved }: PostFeedProps) {
     const { page, ready, pending, error, more, view, changeView } = useFeed(initial);
-    const bookmarks = useBookmarks();
+    const savedPosts = useBookmarks((state) => (saved ? state.posts : null));
+    const bookmarksReady = useBookmarks((state) => !saved || state.ready);
     const [lead, ...rest] = page.posts;
-    const posts = saved ? bookmarks.posts : rest;
+    const posts = savedPosts ?? rest;
     const heading = useRef<HTMLHeadingElement>(null);
     const { root, cards, capture } = useFeedMotion(view, posts.length, saved);
-    const loading = pending || (saved && !bookmarks.ready);
+    const loading = pending || (saved && !bookmarksReady);
     const Title = saved || !lead ? 'h1' : 'h2';
 
     function onRemoved(index: number) {
@@ -47,7 +48,7 @@ export function PostFeed({ initial, saved }: PostFeedProps) {
                     }}
                 />
             </S.Toolbar>
-            {saved && bookmarks.ready && !posts.length && (
+            {saved && bookmarksReady && !posts.length && (
                 <EmptyState>
                     <Bookmark size={36} />
                     <h2>No saved posts yet</h2>
