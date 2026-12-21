@@ -30,6 +30,34 @@ services:
             - accounts:/app/.data
         ports:
             - '127.0.0.1:${POSTFOLD_PORT:-3000}:3000'
+        healthcheck:
+            test:
+                - CMD
+                - node
+                - --input-type=module
+                - -e
+                - |
+                    import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+                    const cache = '/tmp/ready-cover';
+                    const first = existsSync(cache) ? Number(readFileSync(cache, 'utf8')) : 1;
+                    const count = JSON.parse(readFileSync('/app/cover-sources.json', 'utf8')).length;
+                    for (let i = 0; i < count; i++) {
+                        const id = (first - 1 + i) % count + 1;
+                        const { status } = await fetch('http://127.0.0.1:3000/api/covers/' + id, {
+                            method: 'HEAD', redirect: 'manual'
+                        });
+                        if (status === 200) {
+                            if (id !== first) writeFileSync(cache, String(id));
+                            process.exit(0);
+                        }
+                        if (status !== 404) break;
+                    }
+                    process.exit(1);
+            interval: 1m
+            start_period: 15s
+            start_interval: 3s
+            timeout: 10s
+            retries: 2
 
 volumes:
     covers:

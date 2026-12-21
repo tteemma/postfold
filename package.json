@@ -5,6 +5,7 @@
     "scripts": {
         "test": "vitest run",
         "dev": "next dev",
+        "up": "docker compose up --build --wait",
         "build": "next build",
         "start": "next start",
         "test:e2e": "playwright test",
