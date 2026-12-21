@@ -254,3 +254,53 @@ test("slow navigation keeps the card and then its preview until the reader image
     image.resolve();
   }
 });
+
+test("reader and discussion share confirmed comments, replies and likes", async ({
+  page,
+}) => {
+  test.skip(!!process.env.BASE_URL, "Uses the local comments fixture");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/post-1");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(page.getByRole("heading", { name: "5 comments" })).toBeVisible();
+  await button("Sort by").click();
+  await page.getByRole("button", { name: /Newest first/ }).click();
+  const first = page.locator("section").first();
+  await expect(first).toContainText("Comment 4");
+  await first.getByRole("button", { name: /Like comment/ }).click();
+  await first.getByRole("button", { name: "Reply" }).click();
+  await first.getByLabel("Name").fill("Vera");
+  await first.getByLabel("Email").fill("vera@example.org");
+  await first.locator("textarea").fill("A reply");
+  await button("Post reply").click();
+  await expect(page.getByText("A reply")).toBeVisible();
+  await button("All comments").click();
+  await button("Without replies").click();
+  await expect(page.locator("section")).toHaveCount(4);
+  await button("Add a comment…").click();
+  await page.getByLabel("Name").fill("Bob");
+  await page.getByLabel("Email").fill("bob@example.org");
+  await page.getByLabel("Comment", { exact: true }).fill("How about Monday?");
+  await button("Post comment").click();
+  await expect(first).toContainText("How about Monday?");
+  await page.getByRole("link", { name: "View comments" }).click();
+  await expect(page).toHaveURL(/post-1-comments$/);
+  await expect(page.getByRole("heading", { name: "7 comments" })).toBeVisible();
+  await expect(first).toContainText("Comment 4");
+  await expect(
+    first.getByRole("button", { name: /Like comment/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await button("All comments").click();
+  await button("With replies").click();
+  await expect(page.locator("section")).toHaveCount(1);
+  await button("1 reply").click();
+  await expect(page.getByText("A reply")).toBeVisible();
+  await button("With replies").click();
+  await button("Contains questions").click();
+  await expect(page.locator("section")).toHaveCount(1);
+  await expect(first).toContainText("How about Monday?");
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});

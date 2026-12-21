@@ -8,10 +8,17 @@ type Submission = "initializing" | "ready" | "pending" | "failed" | "posted";
 
 type Props = {
   postId: number;
+  reply?: boolean;
+  onCancel?: () => void;
   onPublished: (comment: CommentData) => void;
 };
 
-export function PublishCommentForm({ postId, onPublished }: Props) {
+export function PublishCommentForm({
+  postId,
+  onPublished,
+  reply,
+  onCancel,
+}: Props) {
   const [status, setStatus] = useState<Submission>("initializing");
   useEffect(() => setStatus("ready"), []);
   const disabled = status === "initializing" || status === "pending";
@@ -51,17 +58,26 @@ export function PublishCommentForm({ postId, onPublished }: Props) {
         disabled={disabled}
       />
       <TextArea
-        label="Comment"
+        label={reply ? "Reply" : "Comment"}
         name="body"
-        placeholder="Join the discussion…"
+        placeholder={reply ? "Write a reply…" : "Join the discussion…"}
         required
         maxLength={2000}
         disabled={disabled}
       />
       <Actions>
         <Button type="submit" disabled={disabled}>
-          {status === "pending" ? "Posting…" : "Post comment"}
+          {status === "pending"
+            ? "Posting…"
+            : reply
+              ? "Post reply"
+              : "Post comment"}
         </Button>
+        {onCancel && (
+          <Button variant="plain" disabled={disabled} onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
         <span role="status">
           {status === "failed" &&
             "Could not post. Check your details and try again."}

@@ -2,6 +2,7 @@ import "./font/font.css";
 import "@/frontend/app/styles/base.css";
 import { EmotionRegistry } from "@/frontend/app/providers/emotion-registry";
 import { BookmarksProvider } from "@/frontend/features/bookmark-post";
+import { DiscussionProvider } from "@/frontend/widgets/discussion";
 import { Header } from "@/frontend/widgets/header";
 
 export const metadata = {
@@ -24,7 +25,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <EmotionRegistry>
           <BookmarksProvider>
             <Header />
-            <main>{children}</main>
+            <main>
+              <DiscussionProvider>{children}</DiscussionProvider>
+            </main>
           </BookmarksProvider>
         </EmotionRegistry>
       </body>

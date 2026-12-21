@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { publish } from "@/server/comments/actions";
 import type { CommentData } from "@/shared/contracts";
+import { DiscussionProvider } from "../model/activity";
 import { Discussion } from "./Discussion";
 
 vi.mock("@/server/comments/actions", () => ({ publish: vi.fn() }));
@@ -21,7 +22,11 @@ beforeEach(() => {
 
 async function compose() {
   const user = userEvent.setup();
-  render(<Discussion id={9} comments={[previous]} />);
+  render(
+    <DiscussionProvider>
+      <Discussion id={9} comments={[previous]} />
+    </DiscussionProvider>,
+  );
   const name = screen.getByLabelText("Name");
   const email = screen.getByLabelText("Email");
   const body = screen.getByLabelText("Comment");
@@ -41,7 +46,7 @@ test("sends the draft once and waits for confirmation before showing it", async 
   expect(submit).toBeDisabled();
   expect(body).toBeDisabled();
   expect(screen.queryByText(draft.body)).not.toBeInTheDocument();
-  expect(screen.getByRole("heading")).toHaveTextContent("Comments 1");
+  expect(screen.getByRole("heading")).toHaveTextContent("1 comment");
   await user.click(submit);
   expect(publish).toHaveBeenCalledTimes(1);
   const [postId, fields] = vi.mocked(publish).mock.calls[0];
@@ -50,7 +55,7 @@ test("sends the draft once and waits for confirmation before showing it", async 
 
   request.resolve({ id: 501, ...draft });
   await screen.findByText("Comment posted.");
-  expect(screen.getByRole("heading")).toHaveTextContent("Comments 2");
+  expect(screen.getByRole("heading")).toHaveTextContent("2 comments");
   expect(screen.getByText(draft.body)).toAppearBefore(
     screen.getByText(previous.body),
   );
@@ -68,9 +73,80 @@ test("keeps the draft after a failed action and permits retry", async () => {
   expect(name).toHaveValue(draft.name);
   expect(email).toHaveValue(draft.email);
   expect(body).toHaveValue(draft.body);
-  expect(screen.getByRole("heading")).toHaveTextContent("Comments 1");
+  expect(screen.getByRole("heading")).toHaveTextContent("1 comment");
 
   await user.click(submit);
   expect(screen.getByRole("status")).toHaveTextContent("Comment posted.");
   expect(screen.getByText(draft.body)).toBeVisible();
+});
+
+test("sorts and filters the displayed comments while keeping the total and draft", async () => {
+  const user = userEvent.setup();
+  const second = { ...previous, id: 13, name: "Vera", body: "Where are you?" };
+  render(
+    <DiscussionProvider>
+      <Discussion id={9} comments={[previous, second]} />
+    </DiscussionProvider>,
+  );
+  const click = (name: string) =>
+    user.click(screen.getByRole("button", { name }));
+  await user.type(screen.getByLabelText("Comment"), "Draft");
+  await click("Sort by");
+  await click("Newest first Most recent comments first");
+  expect(screen.getByText(second.body)).toAppearBefore(
+    screen.getByText(previous.body),
+  );
+  await click("Newest first");
+  await click("Top comments Most likes and replies first");
+  expect(screen.getByText(previous.body)).toAppearBefore(
+    screen.getByText(second.body),
+  );
+  await click("Like comment by Vera");
+  expect(screen.getByText(second.body)).toAppearBefore(
+    screen.getByText(previous.body),
+  );
+  await click("All comments");
+  await click("Multiple filters…");
+  await user.type(screen.getByLabelText("Search by phrase"), "WHERE");
+  await user.click(screen.getByLabelText("Contains questions"));
+  await click("Apply");
+  expect(screen.getByRole("heading")).toHaveTextContent("2 comments");
+  expect(screen.getByText(second.body)).toBeVisible();
+  expect(screen.queryByText(previous.body)).toBeNull();
+  await click("2 filters");
+  await click("With replies");
+  expect(screen.getByText("No matching comments")).toBeVisible();
+  await click("Clear filters");
+  expect(screen.getByText(previous.body)).toBeVisible();
+  expect(screen.getByLabelText("Comment")).toHaveValue("Draft");
+  await click("All comments");
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("button", { name: "All comments" })).toHaveFocus();
+});
+
+test("filtering keeps a reply draft and a pending reply cannot be cancelled", async () => {
+  const user = userEvent.setup();
+  const request = Promise.withResolvers<CommentData>();
+  vi.mocked(publish).mockReturnValueOnce(request.promise);
+  render(
+    <DiscussionProvider>
+      <Discussion id={9} compact comments={[previous]} />
+    </DiscussionProvider>,
+  );
+  const click = (name: string) =>
+    user.click(screen.getByRole("button", { name }));
+  await click("Reply");
+  await user.type(screen.getByLabelText("Name"), draft.name);
+  await user.type(screen.getByLabelText("Email"), draft.email);
+  await user.type(screen.getByLabelText("Reply"), draft.body);
+  await click("All comments");
+  await click("With replies");
+  expect(screen.queryByRole("textbox", { name: "Reply" })).toBeNull();
+  await click("Clear filters");
+  expect(screen.getByLabelText("Reply")).toHaveValue(draft.body);
+  await click("Post reply");
+  expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  request.resolve({ ...draft, id: 501 });
+  expect(await screen.findByText(draft.body)).toBeVisible();
+  expect(screen.getByRole("heading")).toHaveTextContent("2 comments");
 });

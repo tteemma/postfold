@@ -14,5 +14,6 @@ export const commentSchema = z.object({
   name: z.string(),
   body: z.string(),
   email: z.string(),
+  subscribers: z.number().int().nonnegative().optional(),
 });
 export type CommentData = z.infer<typeof commentSchema>;

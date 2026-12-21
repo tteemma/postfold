@@ -47,3 +47,17 @@ export const Byline = styled.div`
     margin: 0 3px;
   }
 `;
+
+export const BelowPost = styled.div`
+  max-width: 830px;
+  margin: 32px auto 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  &:empty {
+    display: none;
+  }
+  > [role="status"] {
+    margin-top: 24px;
+    color: var(--muted);
+  }
+`;

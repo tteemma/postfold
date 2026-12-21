@@ -1,23 +1,35 @@
+import type { ReactNode } from "react";
 import styled from "@emotion/styled";
 import type { CommentData } from "@/shared/contracts";
 
-export function Comment({ comment }: { comment: CommentData }) {
+export function Comment({
+  comment,
+  hidden,
+  children,
+}: {
+  comment: CommentData;
+  hidden?: boolean;
+  children?: ReactNode;
+}) {
   return (
-    <Entry>
+    <Entry hidden={hidden}>
       <Byline>
-        <Avatar aria-hidden="true">{comment.email[0]}</Avatar>
+        <Avatar data-color={comment.email.charCodeAt(0) % 3} aria-hidden="true">
+          {comment.email[0]}
+        </Avatar>
         <div>
           <strong>{comment.name}</strong>
           <div>{comment.email}</div>
         </div>
       </Byline>
       <Body>{comment.body}</Body>
+      {children}
     </Entry>
   );
 }
 
 const Entry = styled.section`
-  padding: 30px 0;
+  padding: 22px 0 16px;
   overflow-wrap: anywhere;
   & + & {
     border-top: 1px solid var(--line);
@@ -51,11 +63,11 @@ const Avatar = styled.span`
   font-size: 18px;
   background: #ffdec7;
   color: #7e350f;
-  section:nth-of-type(3n + 2) & {
+  &[data-color="1"] {
     background: #cee8e2;
     color: #1c554e;
   }
-  section:nth-of-type(3n) & {
+  &[data-color="0"] {
     background: #dbe7f9;
     color: #365273;
   }
