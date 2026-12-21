@@ -1,29 +1,29 @@
-import "server-only";
-import { postSchema } from "@/shared/contracts";
-import { readJson } from "../shared/json-placeholder";
+import 'server-only';
+import { postSchema } from '@/shared/contracts';
+import { readJson } from '../shared/json-placeholder';
 
 function sharePending<T>(read: (path: string) => Promise<T>) {
-  const pending = new Map<string, Promise<T>>();
-  return (path: string) => {
-    const existing = pending.get(path);
-    if (existing) return existing;
-    const request = read(path).finally(() => pending.delete(path));
-    pending.set(path, request);
-    return request;
-  };
+    const pending = new Map<string, Promise<T>>();
+    return (path: string) => {
+        const existing = pending.get(path);
+        if (existing) return existing;
+        const request = read(path).finally(() => pending.delete(path));
+        pending.set(path, request);
+        return request;
+    };
 }
 
 const readPost = sharePending((path) => readJson(path, postSchema));
 const readPosts = sharePending((path) => readJson(path, postSchema.array()));
 
 export function findPosts(offset: number, limit: number) {
-  return readPosts(`/posts?_start=${offset}&_limit=${limit}`);
+    return readPosts(`/posts?_start=${offset}&_limit=${limit}`);
 }
 
 export function findPost(id: number) {
-  return readPost(`/posts/${id}`);
+    return readPost(`/posts/${id}`);
 }
 
 export function findCatalog() {
-  return readPosts("/posts");
+    return readPosts('/posts');
 }

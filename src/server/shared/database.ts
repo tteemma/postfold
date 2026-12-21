@@ -1,16 +1,16 @@
-import "server-only";
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import 'server-only';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 let connection: DatabaseSync | undefined;
 
 export function database() {
-  if (connection) return connection;
-  const path = process.env.POSTFOLD_AUTH_DB || ".data/accounts.sqlite";
-  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-  const db = new DatabaseSync(path);
-  db.exec(`
+    if (connection) return connection;
+    const path = process.env.POSTFOLD_AUTH_DB || '.data/accounts.sqlite';
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    const db = new DatabaseSync(path);
+    db.exec(`
     PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS accounts (
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
@@ -36,6 +36,6 @@ export function database() {
       digest TEXT PRIMARY KEY, total INTEGER NOT NULL, expires INTEGER NOT NULL
     );
   `);
-  connection = db;
-  return db;
+    connection = db;
+    return db;
 }
