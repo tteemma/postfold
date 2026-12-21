@@ -83,7 +83,7 @@ test('the catalog can supply a timed-out post but never overrides a confirmed 40
 });
 
 test('concurrent readers share one GET per post or page with a five-minute TTL', async () => {
-    const fetch = vi.fn(async (url: string, _options: RequestInit) =>
+    const fetch = vi.fn<(url: string, options: RequestInit) => Promise<Response>>(async (url) =>
         Response.json(url.endsWith('/posts/13') ? posts[0] : posts),
     );
     vi.stubGlobal('fetch', fetch);

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
 import './theme.css';
@@ -36,15 +36,23 @@ const Toggle = styled(Button)`
     }
 `;
 
+function subscribe(notify: () => void) {
+    const observer = new MutationObserver(notify);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+}
+
 export function ThemeToggle() {
-    const [dark, setDark] = useState(false);
-    useEffect(() => setDark(document.documentElement.dataset.theme === 'dark'), []);
+    const dark = useSyncExternalStore(
+        subscribe,
+        () => document.documentElement.dataset.theme === 'dark',
+        () => false,
+    );
     function toggle() {
         const root = document.documentElement;
         const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
         root.dataset.themeTransition = '';
         root.dataset.theme = next;
-        setDark(next === 'dark');
         try {
             localStorage.setItem('postfold-theme', next);
         } catch {}

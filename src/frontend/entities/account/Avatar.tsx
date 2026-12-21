@@ -1,8 +1,10 @@
+import Image from 'next/image';
 import type { Account } from '@/shared/contracts';
 
 export function Avatar({ account, size = 40 }: { account: Pick<Account, 'name' | 'avatar'>; size?: number }) {
     return account.avatar ? (
-        <img
+        <Image
+            unoptimized
             src={account.avatar}
             width={size}
             height={size}

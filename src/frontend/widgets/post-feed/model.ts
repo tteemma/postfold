@@ -5,18 +5,18 @@ export type View = 'list' | 'grid';
 
 export function useFeed(initial: PostPage) {
     const [page, setPage] = useState(initial);
-    const [view, setView] = useState<View>('grid');
-    const [ready, setReady] = useState(false);
+    const [view, setView] = useState<View | null>(null);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
     useEffect(() => {
         function read() {
             try {
                 setView(localStorage.getItem('postfold-view') === 'list' ? 'list' : 'grid');
-            } catch {}
+            } catch {
+                setView((current) => current ?? 'grid');
+            }
         }
         read();
-        setReady(true);
         window.addEventListener('storage', read);
         return () => window.removeEventListener('storage', read);
     }, []);
@@ -39,5 +39,5 @@ export function useFeed(initial: PostPage) {
         else setError('Couldn’t load posts. Try again.');
         setPending(false);
     }
-    return { page, ready, pending, error, more, view, changeView };
+    return { page, ready: view !== null, pending, error, more, view: view ?? 'grid', changeView };
 }
