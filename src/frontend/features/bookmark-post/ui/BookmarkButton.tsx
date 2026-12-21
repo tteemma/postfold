@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Bookmark } from 'lucide-react';
 import type { BookmarkAction, BookmarkButtonProps } from '../model/types';
@@ -7,6 +8,7 @@ import * as S from './BookmarkButton.styles';
 
 /** Запускает отклик на нажатие только после успешной записи закладок. */
 export function BookmarkButton({ post, labelled = false, onRemove }: BookmarkButtonProps) {
+    const t = useTranslations();
     const ready = useBookmarks((state) => state.ready);
     const toggle = useBookmarks((state) => state.toggle);
     const [action, setAction] = useState<BookmarkAction>();
@@ -16,8 +18,8 @@ export function BookmarkButton({ post, labelled = false, onRemove }: BookmarkBut
             variant={labelled ? 'plain' : 'icon'}
             data-action={action}
             data-label={labelled || undefined}
-            aria-label={'Save post ' + post.id}
-            title={active ? 'Remove from saved' : 'Save post'}
+            aria-label={t('Bookmarks.saveLabel', { id: post.id })}
+            title={active ? t('Bookmarks.remove') : t('Bookmarks.add')}
             aria-pressed={active}
             disabled={!ready}
             onAnimationEnd={() => setAction(undefined)}
@@ -32,7 +34,7 @@ export function BookmarkButton({ post, labelled = false, onRemove }: BookmarkBut
                 fill={active ? '#e11d36' : 'none'}
                 stroke={active ? '#fff' : 'currentColor'}
             />
-            {labelled && (active ? 'Saved' : 'Save')}
+            {labelled && (active ? t('Bookmarks.saved') : t('Bookmarks.save'))}
         </S.Save>
     );
 }

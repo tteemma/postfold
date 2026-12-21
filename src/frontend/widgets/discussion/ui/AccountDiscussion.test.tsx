@@ -1,5 +1,6 @@
+import { English, render } from '../../../../../tests/render';
 import type { Account } from '@/shared/contracts';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
@@ -13,9 +14,11 @@ vi.mock('@/server/comments/actions', () => ({ publish: vi.fn() }));
 test('server renders the supplied session independently for each tree', () => {
     const header = (account: Account | null) =>
         renderToString(
-            <AccountProvider account={account}>
-                <AccountButton />
-            </AccountProvider>,
+            <English>
+                <AccountProvider account={account}>
+                    <AccountButton />
+                </AccountProvider>
+            </English>,
         );
     expect(header({ id: 1, name: 'Alice' })).toContain('Account, Alice');
     expect(header(null)).toContain('Sign in');

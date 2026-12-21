@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useAccount } from '@/frontend/entities/account';
 import { PublishCommentForm } from '@/frontend/features/publish-comment';
 import { Button } from '@/frontend/shared/ui';
@@ -16,6 +17,7 @@ export function Discussion(props: DiscussionProps) {
 }
 
 function DiscussionContent(props: DiscussionProps) {
+    const t = useTranslations();
     const { controls, threads, visible, published, clearPublished, clearFilters, publish, reply, toggleLike } =
         useDiscussion(props);
 
@@ -25,10 +27,12 @@ function DiscussionContent(props: DiscussionProps) {
             {Object.keys(controls.filters).length > 0 && (
                 <S.Summary>
                     <span aria-live='polite'>
-                        {visible.size ? `Showing ${visible.size} of ${threads.length} threads` : 'No matching comments'}
+                        {visible.size
+                            ? t('Comments.showing', { visible: visible.size, total: threads.length })
+                            : t('Comments.noMatches')}
                     </span>
                     <Button variant='plain' onClick={clearFilters}>
-                        Clear filters
+                        {t('Comments.clear')}
                     </Button>
                 </S.Summary>
             )}

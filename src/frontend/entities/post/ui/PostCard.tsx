@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { ArrowRight, SunMedium } from 'lucide-react';
 import { useRef } from 'react';
 import type { PostCardProps, PostCardSkeletonProps } from '../model/types';
@@ -10,6 +11,7 @@ import * as S from './PostCard.styles';
 
 /** Сохраняет превью при переходе по ссылке, оставляя действие отдельной кнопкой. */
 export function PostCard({ post, view, eager, action }: PostCardProps) {
+    const t = useTranslations();
     const image = useRef<HTMLImageElement>(null);
     const pending = useDestination() === postUrl(post.id);
     const featured = view === 'featured';
@@ -27,7 +29,7 @@ export function PostCard({ post, view, eager, action }: PostCardProps) {
                         <>
                             <span data-intro='' className='feature-label'>
                                 <SunMedium size={22} strokeWidth={2.4} />
-                                Featured post
+                                {t('Feed.featured')}
                             </span>
                             <h1 data-intro=''>{post.title}</h1>
                         </>
@@ -37,14 +39,14 @@ export function PostCard({ post, view, eager, action }: PostCardProps) {
                     <p data-intro={featured ? '' : undefined} aria-busy={pending}>
                         {post.body}
                         {pending && (
-                            <span role='status' aria-label='Loading post'>
+                            <span role='status' aria-label={t('Post.loading')}>
                                 <Skeleton height='100%' />
                             </span>
                         )}
                     </p>
                     {featured && (
                         <ActionLabel className='read'>
-                            Read post <ArrowRight size={18} />
+                            {t('Feed.read')} <ArrowRight size={18} />
                         </ActionLabel>
                     )}
                 </div>

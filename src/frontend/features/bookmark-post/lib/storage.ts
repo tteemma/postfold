@@ -1,6 +1,5 @@
 import { postSchema, type Post } from '@/shared/contracts';
-
-const STORAGE_KEY = 'postfold';
+import { STORAGE_KEY } from '../config/const';
 
 /**
  * Оставляет первый корректный экземпляр каждого поста в исходном порядке.

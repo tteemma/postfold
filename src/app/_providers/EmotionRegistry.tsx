@@ -24,7 +24,7 @@ export function EmotionRegistry({ children }: AppContentProps) {
         const names = flush();
         if (!names.length) return null;
         const css = names.map((name) => cache.inserted[name]).join('');
-        return <style data-emotion={cache.key + ' ' + names.join(' ')} dangerouslySetInnerHTML={{ __html: css }} />;
+        return <style data-emotion={`${cache.key} ${names.join(' ')}`}>{css}</style>;
     });
     return <CacheProvider value={cache}>{children}</CacheProvider>;
 }

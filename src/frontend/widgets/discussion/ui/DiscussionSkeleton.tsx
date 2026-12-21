@@ -1,13 +1,15 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { PublishCommentSkeleton } from '@/frontend/features/publish-comment';
 import { Skeleton } from '@/frontend/shared/ui';
 import * as S from './DiscussionSkeleton.styles';
 
 /** Показывает единый статус загрузки до появления интерактивных элементов. */
 export function DiscussionSkeleton() {
+    const t = useTranslations();
     return (
-        <S.Loading data-placeholder='' role='status' aria-label='Loading comments'>
+        <S.Loading data-placeholder='' role='status' aria-label={t('Comments.loading')}>
             <S.Bar>
                 <S.Count>
                     <Skeleton width='142px' height='26px' />

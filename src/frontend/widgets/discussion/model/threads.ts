@@ -1,4 +1,5 @@
 import type { Account, CommentData } from '@/shared/contracts';
+import { INSULTS } from '../config/const';
 import type { Activity, Filters, Sort, Thread } from './types';
 
 /**
@@ -41,27 +42,6 @@ export function threadsFor(comments: readonly CommentData[], activity: Activity,
     });
 }
 
-const INSULTS = new Set([
-    'idiot',
-    'idiots',
-    'moron',
-    'stupid',
-    'loser',
-    'asshole',
-    'dumbass',
-    'jerk',
-    'идиот',
-    'идиотка',
-    'идиоты',
-    'дурак',
-    'дура',
-    'тупица',
-    'дебил',
-    'придурок',
-    'мудак',
-    'урод',
-    'кретин',
-]);
 const normalize = (text: string) => text.toLowerCase().trim().replace(/\s+/gu, ' ');
 
 /** Проверяет текст корня и свойства ветки. Ответы учитывает только по их наличию. */

@@ -50,7 +50,7 @@ export const Panel = styled.dialog`
         letter-spacing: -0.035em;
         font-size: 26px;
     }
-    button[aria-label='Close'] {
+    button[data-close] {
         position: absolute;
         right: 12px;
         top: 12px;

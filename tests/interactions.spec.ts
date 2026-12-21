@@ -233,3 +233,51 @@ test('without JavaScript the streamed feed and discussion replace their placehol
         await page.close();
     }
 });
+
+test('comment menus transfer focus to the editor and restore it after Escape', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/post-6-comments');
+    const sort = page.getByRole('button', { name: 'Sort by' });
+    const filter = page.getByRole('button', { name: 'All comments' });
+    const menu = page.getByRole('menu');
+    await filter.click();
+    await expect(menu.getByRole('menuitemradio', { name: 'All comments', checked: true })).toBeVisible();
+    await menu.getByRole('menuitemradio', { name: 'Multiple filters…' }).click();
+    const author = page.getByLabel('By author', { exact: true });
+    await expect(author).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(filter).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(author).toHaveCount(0);
+    await expect(filter).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(menu.getByRole('menuitemradio', { name: 'All comments' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(filter).toBeFocused();
+    await sort.press('ArrowDown');
+    await expect(menu.getByRole('menuitemradio', { name: /Top comments/, checked: true })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitemradio', { name: /Newest first/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Newest first' })).toBeFocused();
+    await filter.click();
+    await page.getByRole('button', { name: 'Newest first' }).click();
+    await expect(filter).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu.getByRole('menuitemradio', { name: /Newest first/, checked: true })).toBeVisible();
+    await page.getByRole('heading', { name: '5 comments' }).click();
+    await expect(menu).toHaveCount(0);
+});
+
+test.describe('touch comment filters', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 667 } });
+
+    test('scrolling the menu into view does not select an item under the finger', async ({ page }) => {
+        await page.goto('/post-6-comments');
+        const filter = page.getByRole('button', { name: 'All comments' });
+        await filter.tap();
+        await expect(page.getByRole('menuitemradio', { name: 'Multiple filters…' })).toBeInViewport();
+        await expect(filter).toHaveAttribute('aria-expanded', 'true');
+        await page.getByRole('menuitemradio', { name: 'Without replies' }).tap();
+        await expect(page.getByRole('button', { name: 'Without replies' })).toBeFocused();
+    });
+});

@@ -1,4 +1,4 @@
-const THUMBNAIL_SIZE = 256;
+import { THUMBNAIL_SIZE } from '../config/const';
 
 /** Вырезает квадрат по центру и возвращает PNG. Освобождает декодированное фото даже при ошибке кодирования. */
 export async function thumbnail(file: File) {

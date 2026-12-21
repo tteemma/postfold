@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '../../../../../tests/render';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { AccountContext, createAccountStore } from '@/frontend/entities/account';
@@ -135,12 +136,13 @@ test('sorts and filters the displayed comments while keeping the total and draft
         </AccountContext>,
     );
     const click = (name: string) => user.click(screen.getByRole('button', { name }));
+    const choose = (name: string) => user.click(screen.getByRole('menuitemradio', { name }));
     await user.type(screen.getByLabelText('Comment'), 'Draft');
     await click('Sort by');
-    await click('Newest first Most recent comments first');
+    await choose('Newest first Most recent comments first');
     expect(screen.getByText(second.body)).toAppearBefore(screen.getByText(previous.body));
     await click('Newest first');
-    await click('Top comments Most likes and replies first');
+    await choose('Top comments Most likes and replies first');
     expect(screen.getByText(previous.body)).toAppearBefore(screen.getByText(second.body));
     const like = screen.getByRole('button', { name: 'Like comment by Vera' });
     await user.click(like);
@@ -148,13 +150,13 @@ test('sorts and filters the displayed comments while keeping the total and draft
     expect(like).toHaveTextContent('1');
     expect(screen.getByText(previous.body)).toAppearBefore(screen.getByText(second.body));
     await click('Sort by');
-    await click('Top comments Most likes and replies first');
+    await choose('Top comments Most likes and replies first');
     expect(screen.getByText(second.body)).toAppearBefore(screen.getByText(previous.body));
     await user.click(like);
     expect(like).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText(second.body)).toAppearBefore(screen.getByText(previous.body));
     await click('All comments');
-    await click('Multiple filters…');
+    await choose('Multiple filters…');
     await user.type(screen.getByLabelText('Search by phrase'), 'WHERE');
     await user.click(screen.getByLabelText('Contains questions'));
     await click('Apply');
@@ -162,7 +164,7 @@ test('sorts and filters the displayed comments while keeping the total and draft
     expect(screen.getByText(second.body)).toBeVisible();
     expect(screen.queryByText(previous.body)).toBeNull();
     await click('2 filters');
-    await click('With replies');
+    await choose('With replies');
     expect(screen.getByText('No matching comments')).toBeVisible();
     await click('Clear filters');
     expect(screen.getByText(previous.body)).toBeVisible();
@@ -184,10 +186,11 @@ test('filtering keeps a reply draft and a pending reply cannot be cancelled', as
         </AccountContext>,
     );
     const click = (name: string) => user.click(screen.getByRole('button', { name }));
+    const choose = (name: string) => user.click(screen.getByRole('menuitemradio', { name }));
     await click('Reply');
     await user.type(screen.getByLabelText('Reply'), draft.body);
     await click('All comments');
-    await click('With replies');
+    await choose('With replies');
     expect(screen.queryByRole('textbox', { name: 'Reply' })).toBeNull();
     await click('Clear filters');
     expect(screen.getByLabelText('Reply')).toHaveValue(draft.body);
@@ -244,7 +247,7 @@ test('a zero subscriber threshold includes known zeroes and excludes missing cou
     );
 
     await user.click(screen.getByRole('button', { name: 'All comments' }));
-    await user.click(screen.getByRole('button', { name: 'Minimum subscribers…' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Minimum subscribers…' }));
     await user.type(screen.getByRole('spinbutton', { name: 'Minimum subscribers' }), '0');
     await user.click(screen.getByRole('button', { name: 'Apply' }));
 

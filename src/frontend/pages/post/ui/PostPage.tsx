@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import type { PostPageProps } from '../model/types';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
@@ -25,6 +26,7 @@ async function InlineDiscussion({ id }: PostPageProps) {
 
 /** Сохраняет навигацию при недоступном тексте и независимо загружает обсуждение. */
 export async function PostPage({ id }: PostPageProps) {
+    const t = await getTranslations();
     const reader = await getReader(id);
     if (!reader) notFound();
     const { post, neighbors } = reader;
@@ -38,9 +40,9 @@ export async function PostPage({ id }: PostPageProps) {
                             <h1>{post.title}</h1>
                             <S.Byline>
                                 <UserRound size={17} />
-                                Author {post.userId}
+                                {t('Post.author', { id: post.userId })}
                                 <span aria-hidden='true'>·</span>
-                                <span>Post {post.id}</span>
+                                <span>{t('Post.number', { id: post.id })}</span>
                                 <BookmarkButton post={post} labelled />
                             </S.Byline>
                             <PostSwitcher id={id} neighbors={neighbors} position={reader.position} />

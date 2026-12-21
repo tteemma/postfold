@@ -5,6 +5,11 @@ import { ACCESS, REFRESH, digest, issue, rotate } from './tokens';
 import { getAccount } from './index';
 import { database } from '../shared/database';
 
+vi.mock('next-intl/server', async () => {
+    const { createTranslator } = await import('next-intl');
+    const { default: messages } = await import('../../app/_i18n/en.json');
+    return { getTranslations: async () => createTranslator({ locale: 'en', messages }) };
+});
 vi.mock('server-only', () => ({}));
 const jar = new Map<string, string>();
 const set = vi.fn((name: string, value: string) => jar.set(name, value));

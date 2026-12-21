@@ -6,3 +6,6 @@ export const COVER_SIZES = {
     grid: '(max-width: 640px) 94vw, (max-width: 960px) 45vw, (min-width: 1300px) 384px, 31vw',
     discussion: '(max-width: 700px) 23vw, 132px',
 };
+
+/** Ключ глубины ленты в sessionStorage. Если записи нет, используется значение из памяти вкладки. */
+export const FEED_DEPTH_KEY = 'postfold-feed-depth';

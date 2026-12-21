@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useLayoutEffect, useState, useTransition, useRef, type SubmitEvent } from 'react';
 import { useStore } from 'zustand';
 import { CircleUserRound, X } from 'lucide-react';
@@ -12,12 +13,13 @@ import * as S from './Account.styles';
 
 /** Открывает профиль текущего пользователя либо приглашает гостя войти. */
 export function AccountButton() {
+    const t = useTranslations();
     const account = useAccount((state) => state.account);
     const openProfile = useAccount((state) => state.openProfile);
     return (
         <S.Trigger
             variant='plain'
-            aria-label={account ? `Account, ${account.name}` : 'Sign in'}
+            aria-label={account ? t('Account.label', { name: account.name }) : t('Account.signIn')}
             aria-haspopup='dialog'
             onClick={openProfile}
             data-avatar={!!account || undefined}
@@ -27,7 +29,7 @@ export function AccountButton() {
             ) : (
                 <>
                     <CircleUserRound size={22} />
-                    <span>Sign in</span>
+                    <span>{t('Account.signIn')}</span>
                 </>
             )}
         </S.Trigger>
@@ -61,10 +63,11 @@ export function AccountProvider({ account, children }: AccountProviderProps) {
 }
 
 function AccountForm({ close }: AccountFormProps) {
+    const t = useTranslations();
     const [register, setRegister] = useState(false);
     const [error, setError] = useState('');
     const [pending, start] = useTransition();
-    const label = register ? 'Create account' : 'Sign in';
+    const label = register ? t('Account.create') : t('Account.signIn');
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -76,7 +79,7 @@ function AccountForm({ close }: AccountFormProps) {
                 if (result.error) return setError(result.error);
                 close();
             } catch {
-                setError('Couldn’t reach Postfold. Please try again.');
+                setError(t('Account.offline'));
             }
         });
     }
@@ -84,14 +87,14 @@ function AccountForm({ close }: AccountFormProps) {
     return (
         <form method='post' aria-busy={pending} onSubmit={submit}>
             <h2 id='account-title'>{label}</h2>
-            <Button variant='icon' aria-label='Close' onClick={close}>
+            <Button variant='icon' data-close aria-label={t('Common.close')} onClick={close}>
                 <X size={20} />
             </Button>
 
             <input type='hidden' name='intent' value={register ? 'register' : 'login'} />
             {register && (
                 <TextField
-                    label='Name'
+                    label={t('Account.name')}
                     name='name'
                     autoComplete='nickname'
                     required
@@ -100,7 +103,7 @@ function AccountForm({ close }: AccountFormProps) {
                 />
             )}
             <TextField
-                label='Email'
+                label={t('Account.email')}
                 name='email'
                 type='email'
                 autoComplete='username'
@@ -110,7 +113,7 @@ function AccountForm({ close }: AccountFormProps) {
             />
             <div>
                 <TextField
-                    label='Password'
+                    label={t('Account.password')}
                     name='password'
                     type='password'
                     autoComplete={register ? 'new-password' : 'current-password'}
@@ -120,7 +123,7 @@ function AccountForm({ close }: AccountFormProps) {
                     readOnly={pending}
                     aria-describedby={register ? 'password-help' : undefined}
                 />
-                {register && <small id='password-help'>Use at least 15 characters.</small>}
+                {register && <small id='password-help'>{t('Account.passwordHint')}</small>}
             </div>
 
             {error && <p role='alert'>{error}</p>}
@@ -129,7 +132,7 @@ function AccountForm({ close }: AccountFormProps) {
             </Button>
 
             <p>
-                {register ? 'Already registered?' : 'New to Postfold?'}{' '}
+                {register ? t('Account.registered') : t('Account.new')}{' '}
                 <button
                     type='button'
                     disabled={pending}
@@ -138,7 +141,7 @@ function AccountForm({ close }: AccountFormProps) {
                         setError('');
                     }}
                 >
-                    {register ? 'Sign in' : 'Create account'}
+                    {register ? t('Account.signIn') : t('Account.create')}
                 </button>
             </p>
         </form>

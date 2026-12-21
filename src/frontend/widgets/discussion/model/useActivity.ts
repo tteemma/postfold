@@ -1,9 +1,8 @@
 import { createContext, useContext } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 import { useAccount } from '@/frontend/entities/account';
+import { EMPTY_POST } from './const';
 import type { Activity, ActivityState, DiscussionStateStore, PostActivity } from './types';
-
-const EMPTY_POST: PostActivity = { added: [], likes: {} };
 
 function activity(post: PostActivity, viewer: string): Activity {
     return { added: post.added, liked: post.likes[viewer] ?? {} };

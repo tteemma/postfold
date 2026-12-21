@@ -1,24 +1,23 @@
-import { FIELDS, TOGGLES } from '../config/filters';
-import type { Filters } from './types';
+import { FIELDS, TOGGLES } from '../config/const';
+import { FILTER_OPTIONS, PRESETS } from './const';
+import type { FilterLabel, Filters } from './types';
 
-/** Готовые условия меню, включая сброс всех фильтров. */
-export const PRESETS: [string, Filters][] = [
-    ['All comments', {}],
-    ['With replies', { replies: 'with' }],
-    ['Without replies', { replies: 'without' }],
-    ...TOGGLES.map(([key, label]): [string, Filters] => [label, { [key]: true }]),
-];
+/** Без данных о подписчиках порог по их числу недоступен. */
+export function filterOptions(subscribers: boolean) {
+    if (subscribers) return FILTER_OPTIONS;
+    return FILTER_OPTIONS.filter((option) => !('editor' in option) || option.editor !== 'subscribers');
+}
 
 /** Подпись кнопки учитывает число активных условий и выбранный пресет. */
-export function selectedLabel(filters: Filters) {
+export function selectedLabel(filters: Filters): FilterLabel {
     const keys = Object.keys(filters);
-    if (keys.length === 0) return 'All comments';
-    if (keys.length > 1) return keys.length + ' filters';
+    if (keys.length === 0) return 'Filters.all';
+    if (keys.length > 1) return 'Filters.multiple';
     const key = keys[0] as keyof Filters;
     return (
         PRESETS.find(([, preset]) => preset[key] === filters[key])?.[0] ??
         FIELDS.find(([field]) => field === key)?.[1] ??
-        'Minimum subscribers'
+        'Filters.subscribers'
     );
 }
 

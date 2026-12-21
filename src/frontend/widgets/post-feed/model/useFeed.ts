@@ -1,19 +1,21 @@
+import { useTranslations } from 'next-intl';
 import { feedDepth, rememberFeedDepth } from '@/frontend/entities/post';
+import { savePreference } from '@/frontend/shared/lib/preferences';
 import { useCallback, useEffect, useState } from 'react';
 import type { PostPage } from '@/shared/contracts';
 import { loadMore } from '@/server/posts/actions';
+import { INFINITE_KEY, VIEW_KEY } from '../config/const';
 import type { FeedState, View } from './types';
-
-const INFINITE_KEY = 'postfold-infinite-scroll';
-const VIEW_KEY = 'postfold-view';
 
 /** Синхронизирует настройки ленты между вкладками. При ошибке сохраняет порции и смещение для повтора. */
 export function useFeed(initial: PostPage): FeedState {
+    const t = useTranslations();
     const [page, setPage] = useState(initial);
     const [view, setView] = useState<View | null>(null);
     const [infinite, setInfinite] = useState(false);
     const [target, setTarget] = useState(0);
     const [error, setError] = useState('');
+
     useEffect(() => {
         function read(event?: StorageEvent) {
             if (event?.key && event.key !== VIEW_KEY && event.key !== INFINITE_KEY) return;
@@ -32,15 +34,12 @@ export function useFeed(initial: PostPage): FeedState {
     }, []);
     function changeView(next: View) {
         setView(next);
-        try {
-            localStorage.setItem(VIEW_KEY, next);
-        } catch {}
+        savePreference(VIEW_KEY, next);
     }
     function toggleInfinite() {
-        setInfinite(!infinite);
-        try {
-            localStorage.setItem(INFINITE_KEY, String(!infinite));
-        } catch {}
+        const next = !infinite;
+        setInfinite(next);
+        savePreference(INFINITE_KEY, String(next));
     }
     const pending = page.more && !error && page.posts.length < target;
     const more = useCallback(() => {
@@ -54,7 +53,7 @@ export function useFeed(initial: PostPage): FeedState {
             const next = await loadMore(page.posts.length).catch(() => ({ status: 'offline' }) as const);
             if (!active) return;
             if (next.status !== 'ok') {
-                setError('Couldn’t load posts. Try again.');
+                setError(t('Feed.error'));
                 return;
             }
             const posts = [...page.posts, ...next.page.posts];
@@ -65,7 +64,7 @@ export function useFeed(initial: PostPage): FeedState {
         return () => {
             active = false;
         };
-    }, [page, pending]);
+    }, [page, pending, t]);
     const canObserve = view !== null && typeof IntersectionObserver === 'function';
     return {
         page,

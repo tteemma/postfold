@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Skeleton, Button, useDestination } from '@/frontend/shared/ui';
@@ -14,11 +15,12 @@ function usePendingPost() {
 
 /** Сохраняет геометрию статьи и доступ к стрелкам во время перехода. */
 export function ArticleBody({ children }: ArticleSectionProps) {
+    const t = useTranslations();
     const route = usePendingPost();
     const pending = !!route && !route.comments;
     return (
         <S.Content aria-busy={pending}>
-            {pending && <span role='status' aria-label='Loading post' />}
+            {pending && <span role='status' aria-label={t('Post.loading')} />}
             {children}
         </S.Content>
     );
@@ -26,15 +28,16 @@ export function ArticleBody({ children }: ArticleSectionProps) {
 
 /** Повторяет серверное чтение на текущем адресе. */
 export function ArticleRetry() {
+    const t = useTranslations();
     const router = useRouter();
     const [pending, start] = useTransition();
     return pending ? (
-        <div role='status' aria-label='Loading post'>
+        <div role='status' aria-label={t('Post.loading')}>
             <Skeleton width='240px' height='42px' />
         </div>
     ) : (
         <div role='alert'>
-            Couldn’t load this post. <Button onClick={() => start(() => router.refresh())}>Try again</Button>
+            {t('Post.error')} <Button onClick={() => start(() => router.refresh())}>{t('Common.retry')}</Button>
         </div>
     );
 }

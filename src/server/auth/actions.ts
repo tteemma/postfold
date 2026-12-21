@@ -1,5 +1,6 @@
 'use server';
 
+import { getTranslations } from 'next-intl/server';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { refresh } from 'next/cache';
 import { saveProfile } from '../avatars';
@@ -11,7 +12,6 @@ import { prepareThumbnail } from './thumbnail';
 import type { AccountActionState } from './types';
 
 const MAX_ACTIVE_ATTEMPTS = 4;
-const INVALID_NAME = 'Enter a display name with 1–60 characters.';
 
 /** Параметры scrypt общие для новых записей и проверки сохранённых хешей. */
 function derive(password: string, salt: Uint8Array) {
@@ -30,35 +30,36 @@ let active = 0;
  * Даже для неизвестного адреса вычисляем ключ со случайной солью. При успехе меняем сессию.
  */
 export async function authenticate(_previous: AccountActionState, form: FormData): Promise<AccountActionState> {
+    const t = await getTranslations();
     const result = credentials.safeParse(form instanceof FormData && Object.fromEntries(form));
     if (!result.success)
         return {
-            error: 'Enter a valid email and a password with 15–128 characters.',
+            error: t('Account.invalidCredentials'),
         };
     const { intent, email, password } = result.data;
     const registration = intent === 'register' ? displayName.safeParse(form.get('name')) : undefined;
-    if (registration && !registration.success) return { error: INVALID_NAME };
+    if (registration && !registration.success) return { error: t('Account.invalidName') };
 
-    if (active >= MAX_ACTIVE_ATTEMPTS) return { error: 'Please try again in a moment.' };
+    if (active >= MAX_ACTIVE_ATTEMPTS) return { error: t('Account.busy') };
     active++;
     try {
         assertSessionConfig();
-        if (!allowAttempt(email)) return { error: 'Too many attempts. Try again in a minute.' };
+        if (!allowAttempt(email)) return { error: t('Account.tooMany') };
         const account = findCredentials(email);
         const salt = account?.salt ?? randomBytes(16);
         const key = await derive(password, salt);
         if (registration) {
             const id = registerAccount(email, registration.data, salt, key);
-            if (id === undefined) return { error: 'Could not create account. Try signing in.' };
+            if (id === undefined) return { error: t('Account.registrationFailed') };
             await startSession(id);
         } else {
             if (!account?.passwordHash || !timingSafeEqual(account.passwordHash, key))
-                return { error: 'Incorrect email or password.' };
+                return { error: t('Account.incorrect') };
             await startSession(account.id);
         }
         return { error: '' };
     } catch {
-        return { error: 'Account service unavailable. Please try again.' };
+        return { error: t('Account.unavailable') };
     } finally {
         active--;
     }
@@ -74,21 +75,22 @@ export async function logout(): Promise<void> {
  * Новое фото имеет приоритет над удалением. Обновляем интерфейс только после записи профиля.
  */
 export async function updateProfile(form: FormData): Promise<AccountActionState> {
+    const t = await getTranslations();
     const account = await getAccount();
     if (!account || !(form instanceof FormData) || form.get('accountId') !== String(account.id))
-        return { error: 'Your session changed. Reload and sign in again.' };
+        return { error: t('Account.sessionChanged') };
     const name = displayName.safeParse(form.get('name'));
-    if (!name.success) return { error: INVALID_NAME };
+    if (!name.success) return { error: t('Account.invalidName') };
     const file = form.get('avatar');
     let image: Buffer | undefined;
     if (file !== null) {
         image = await prepareThumbnail(file);
-        if (!image) return { error: 'Choose a valid image.' };
+        if (!image) return { error: t('Profile.invalidPhoto') };
     }
     try {
         await saveProfile(account.id, name.data, image ?? (form.get('remove') === 'yes' ? null : undefined));
     } catch {
-        return { error: 'Couldn’t save profile. Please try again.' };
+        return { error: t('Profile.updateFailed') };
     }
     refresh();
     return { error: '' };

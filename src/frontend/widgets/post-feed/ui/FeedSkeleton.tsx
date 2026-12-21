@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { PostCardSkeleton } from '@/frontend/entities/post';
 import { Skeleton } from '@/frontend/shared/ui';
 import type { FeedSkeletonProps, PendingCardsProps } from '../model/types';
@@ -12,12 +13,13 @@ export function PendingCards({ view }: PendingCardsProps) {
 
 /** Резервирует место под ленту и панель при ожидании страницы. */
 export function FeedSkeleton({ saved = false }: FeedSkeletonProps) {
+    const t = useTranslations();
     return (
         <div
             className={saved ? 'saved-feed' : 'feed'}
             data-placeholder=''
             role='status'
-            aria-label={saved ? 'Loading saved posts' : 'Loading posts'}
+            aria-label={saved ? t('Feed.loadingSaved') : t('Feed.loading')}
         >
             {!saved && (
                 <S.FeaturedPlaceholder>

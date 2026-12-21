@@ -1,12 +1,12 @@
+import { useTranslations } from 'next-intl';
 import { Smile, UserRound } from 'lucide-react';
 import { useRef } from 'react';
 import { Avatar as AccountAvatar, useAccount } from '@/frontend/entities/account';
 import { Button, Skeleton } from '@/frontend/shared/ui';
+import { EMOJIS } from '../config/const';
 import type { PublishCommentFormProps } from '../model/types';
 import { usePublishComment } from '../model/usePublishComment';
 import * as S from './PublishCommentForm.styles';
-
-const EMOJIS = ['😀', '😂', '❤️', '👍', '👏', '🔥', '🎉', '🤔'];
 
 /** Сохраняет место для формы до загрузки обсуждения. */
 export function PublishCommentSkeleton() {
@@ -20,6 +20,7 @@ export function PublishCommentSkeleton() {
 
 /** Приглашает гостя войти или открывает редактор комментария от имени текущего пользователя. */
 export function PublishCommentForm(props: PublishCommentFormProps) {
+    const t = useTranslations();
     const reply = !!props.parentKey;
     const account = useAccount((state) => state.account);
     const openAuth = useAccount((state) => state.openAuth);
@@ -35,7 +36,7 @@ export function PublishCommentForm(props: PublishCommentFormProps) {
                 <S.Avatar aria-hidden='true'>
                     <UserRound size={21} />
                 </S.Avatar>
-                <S.Prompt>Add a comment…</S.Prompt>
+                <S.Prompt>{t('Comments.add')}</S.Prompt>
             </S.Guest>
         );
 
@@ -62,9 +63,9 @@ export function PublishCommentForm(props: PublishCommentFormProps) {
                 <S.Input
                     ref={input}
                     rows={1}
-                    aria-label={reply ? 'Reply' : 'Comment'}
+                    aria-label={reply ? t('Comments.replyField') : t('Comments.field')}
                     name='body'
-                    placeholder={reply ? 'Write a reply…' : 'Add a comment…'}
+                    placeholder={reply ? t('Comments.writeReply') : t('Comments.add')}
                     required
                     maxLength={2000}
                     disabled={pending}
@@ -77,7 +78,7 @@ export function PublishCommentForm(props: PublishCommentFormProps) {
                     <S.Actions>
                         <Button
                             variant='icon'
-                            aria-label='Insert emoji'
+                            aria-label={t('Comments.emoji')}
                             aria-expanded={emoji}
                             disabled={pending}
                             onClick={() => setEmoji(!emoji)}
@@ -85,10 +86,10 @@ export function PublishCommentForm(props: PublishCommentFormProps) {
                             <Smile size={21} />
                         </Button>
                         <Button variant='plain' disabled={pending} onClick={close}>
-                            Cancel
+                            {t('Common.cancel')}
                         </Button>
                         <Button type='submit' aria-busy={pending} disabled={pending || !body.trim()}>
-                            {reply ? 'Post reply' : 'Post comment'}
+                            {reply ? t('Comments.postReply') : t('Comments.post')}
                             {pending && (
                                 <S.Pending>
                                     <Skeleton height='100%' radius='40px' />
@@ -108,11 +109,11 @@ export function PublishCommentForm(props: PublishCommentFormProps) {
                 )}
                 <S.Message
                     role='status'
-                    aria-label={pending ? (reply ? 'Posting reply' : 'Posting comment') : undefined}
+                    aria-label={pending ? (reply ? t('Comments.postingReply') : t('Comments.posting')) : undefined}
                 >
-                    {status === 'invalid' && 'Enter a non-empty message of up to 2,000 characters.'}
-                    {status === 'failed' && 'Could not post. Please try again.'}
-                    {status === 'posted' && 'Comment posted.'}
+                    {status === 'invalid' && t('Comments.invalid')}
+                    {status === 'failed' && t('Comments.failed')}
+                    {status === 'posted' && t('Comments.posted')}
                 </S.Message>
             </div>
         </S.Row>

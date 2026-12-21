@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ChevronDown, ThumbsUp } from 'lucide-react';
 import { Avatar, useAccount } from '@/frontend/entities/account';
@@ -9,6 +10,7 @@ import * as S from './CommentThread.styles';
 
 /** Держит открытую форму смонтированной даже при скрытии ветки фильтром. */
 export function CommentThread({ id, thread, published, onToggleReplies, hidden, onLike, onReply }: CommentThreadProps) {
+    const t = useTranslations();
     const account = useAccount((state) => state.account);
     const openAuth = useAccount((state) => state.openAuth);
     const [replying, setReplying] = useState(false);
@@ -27,7 +29,7 @@ export function CommentThread({ id, thread, published, onToggleReplies, hidden, 
                 <div>
                     <Button
                         variant='plain'
-                        aria-label={`Like comment by ${comment.name}`}
+                        aria-label={t('Comments.like', { name: comment.name })}
                         aria-pressed={liked}
                         onClick={onLike}
                     >
@@ -36,7 +38,7 @@ export function CommentThread({ id, thread, published, onToggleReplies, hidden, 
                     </Button>
                     {!replying && (
                         <Button variant='plain' onClick={() => (account ? setReplying(true) : openAuth())}>
-                            Reply
+                            {t('Comments.reply')}
                         </Button>
                     )}
                     {replies.length > 0 && (
@@ -49,7 +51,7 @@ export function CommentThread({ id, thread, published, onToggleReplies, hidden, 
                             }}
                         >
                             <ChevronDown size={16} />
-                            {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                            {t('Comments.replies', { count: replies.length })}
                         </Button>
                     )}
                 </div>

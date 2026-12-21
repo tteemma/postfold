@@ -16,7 +16,7 @@ export function createBookmarksStore() {
             try {
                 set({ posts: readBookmarks(), error: '', ready: true });
             } catch {
-                set({ error: 'Saved posts couldn’t be read in this browser.', ready: true });
+                set({ error: 'Bookmarks.readFailed', ready: true });
             }
         },
         toggle(post) {
@@ -25,7 +25,7 @@ export function createBookmarksStore() {
             try {
                 saveBookmarks(next);
             } catch {
-                set({ error: 'Couldn’t update saved posts. Check browser storage.' });
+                set({ error: 'Bookmarks.writeFailed' });
                 return false;
             }
             set({ posts: next, error: '' });

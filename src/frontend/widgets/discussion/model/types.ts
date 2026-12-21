@@ -1,15 +1,22 @@
 import type { ReactNode } from 'react';
 import type { CommentData } from '@/shared/contracts';
-import type { FIELDS } from '../config/filters';
+import type { FIELDS, SORT_OPTIONS, TOGGLES } from '../config/const';
 
 /** Рейтинг ветки или порядок публикации с учётом источника. */
-export type Sort = 'top' | 'newest';
-
-/** Взаимоисключающие меню панели обсуждения. */
-export type Menu = 'sort' | 'filter';
+export type Sort = (typeof SORT_OPTIONS)[number][0];
 
 /** Редактор одного поля либо форма для одновременного применения условий. */
 export type Editor = (typeof FIELDS)[number][0] | 'subscribers' | 'multiple';
+
+/** Ключ активного фильтра, не зависящий от языка интерфейса. */
+export type FilterLabel =
+    | (typeof FIELDS)[number][1]
+    | (typeof TOGGLES)[number][1]
+    | 'Filters.all'
+    | 'Filters.withReplies'
+    | 'Filters.withoutReplies'
+    | 'Filters.subscribers'
+    | 'Filters.multiple';
 
 /** Все заданные условия применяются одновременно. Пустой объект оставляет все ветки. */
 export interface Filters {
@@ -112,6 +119,14 @@ export interface CommentControlsProps {
     onSort: (sort: Sort) => void;
     /** Заменяет условия после подтверждения. */
     onFilter: (filters: Filters) => void;
+}
+
+/** Редактор открывается с текущими условиями фильтрации. */
+export interface FilterPanelProps extends Pick<CommentControlsProps, 'filters' | 'subscribers' | 'onFilter'> {
+    /** Одиночное поле или форма всех условий. */
+    editor: Editor;
+    /** Закрывает форму и возвращает фокус кнопке фильтров. */
+    close: () => void;
 }
 
 /** Ветка с локальной формой ответа. */

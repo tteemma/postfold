@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { Skeleton } from '@/frontend/shared/ui';
 import { previewFor } from '../lib/preview';
-import { COVER_SIZES } from '../config/sizes';
+import { COVER_SIZES } from '../config/const';
 import type { CoverProps, CoverStatus } from '../model/types';
 import * as S from './Cover.styles';
 

@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
+import { render } from '../../../../../tests/render';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import { updateProfile } from '@/server/auth/actions';

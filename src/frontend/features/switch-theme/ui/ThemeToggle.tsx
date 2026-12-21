@@ -1,36 +1,16 @@
 'use client';
-import { useSyncExternalStore } from 'react';
+import { useTranslations } from 'next-intl';
 import { Moon, Sun } from 'lucide-react';
+import { useTheme } from '../model/useTheme';
 import './theme.css';
 import * as S from './ThemeToggle.styles';
 
-function subscribe(notify: () => void) {
-    const observer = new MutationObserver(notify);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => observer.disconnect();
-}
-
-/**
- * Сверяет состояние кнопки с темой документа после гидратации.
- * При недоступном localStorage выбор действует до перезагрузки страницы.
- */
+/** Переключает тему и сообщает текущее состояние через aria-pressed. */
 export function ThemeToggle() {
-    const dark = useSyncExternalStore(
-        subscribe,
-        () => document.documentElement.dataset.theme === 'dark',
-        () => false,
-    );
-    function toggle() {
-        const root = document.documentElement;
-        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-        root.dataset.themeTransition = '';
-        root.dataset.theme = next;
-        try {
-            localStorage.setItem('postfold-theme', next);
-        } catch {}
-    }
+    const t = useTranslations();
+    const { dark, toggle } = useTheme();
     return (
-        <S.Toggle variant='icon' aria-label='Dark theme' aria-pressed={dark} onClick={toggle}>
+        <S.Toggle variant='icon' aria-label={t('Header.darkTheme')} aria-pressed={dark} onClick={toggle}>
             <Moon className='moon' size={20} />
             <Sun className='sun' size={20} />
         </S.Toggle>

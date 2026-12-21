@@ -274,7 +274,7 @@ test('reader and discussion share confirmed comments, replies and likes', async 
     await expect(page.getByRole('heading', { name: '5 comments' })).toBeVisible();
     await register(page);
     await button('Sort by').click();
-    await page.getByRole('button', { name: /Newest first/ }).click();
+    await page.getByRole('menuitemradio', { name: /Newest first/ }).click();
     const first = page.locator('section').first();
     await expect(first).toContainText('Comment 4');
     await first.getByRole('button', { name: /Like comment/ }).click();
@@ -283,7 +283,7 @@ test('reader and discussion share confirmed comments, replies and likes', async 
     await button('Post reply').click();
     await expect(page.getByText('A reply')).toBeVisible();
     await button('All comments').click();
-    await button('Without replies').click();
+    await page.getByRole('menuitemradio', { name: 'Without replies' }).click();
     await expect(page.locator('section')).toHaveCount(4);
     await page.getByLabel('Comment', { exact: true }).fill('How about Monday?');
     await button('Post comment').click();
@@ -294,12 +294,12 @@ test('reader and discussion share confirmed comments, replies and likes', async 
     await expect(first).toContainText('Comment 4');
     await expect(first.getByRole('button', { name: /Like comment/ })).toHaveAttribute('aria-pressed', 'true');
     await button('All comments').click();
-    await button('With replies').click();
+    await page.getByRole('menuitemradio', { name: 'With replies' }).click();
     await expect(page.locator('section')).toHaveCount(1);
     await button('1 reply').click();
     await expect(page.getByText('A reply')).toBeVisible();
     await button('With replies').click();
-    await button('Contains questions').click();
+    await page.getByRole('menuitemradio', { name: 'Contains questions' }).click();
     await expect(page.locator('section')).toHaveCount(1);
     await expect(first).toContainText('How about Monday?');
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(375);

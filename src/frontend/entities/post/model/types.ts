@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import type { Post } from '@/shared/contracts';
-import type { COVER_SIZES } from '../config/sizes';
+import type { COVER_SIZES } from '../config/const';
 
 /** В памяти вкладки сохраняется только последнее превью. */
 export interface CoverPreview {

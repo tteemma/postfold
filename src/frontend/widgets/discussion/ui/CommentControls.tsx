@@ -1,219 +1,141 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { ArrowDownWideNarrow, Check, ChevronDown, Funnel, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useRef, useState, type SyntheticEvent } from 'react';
+import * as Dropdown from '@radix-ui/react-dropdown-menu';
+import { ArrowDownWideNarrow, Check, ChevronDown, Funnel } from 'lucide-react';
 import { commentsUrl } from '@/frontend/shared/lib/routes';
-import { NavigationLink, Button, TextField } from '@/frontend/shared/ui';
-import { FIELDS, TOGGLES } from '../config/filters';
-import { PRESETS, readFilters, selectedLabel } from '../model/filters';
-import type { CommentControlsProps, Editor, Filters, Menu } from '../model/types';
+import { NavigationLink, Button } from '@/frontend/shared/ui';
+import { SORT_OPTIONS } from '../config/const';
+import { filterOptions, selectedLabel } from '../model/filters';
+import type { CommentControlsProps, Editor, Sort } from '../model/types';
+import { FilterPanel } from './FilterPanel';
 import * as S from './CommentControls.styles';
+
+// Прокрутка на pointerdown подставляет пункт меню под завершающий клик на сенсорном экране.
+function reveal({ currentTarget }: SyntheticEvent<HTMLButtonElement>) {
+    requestAnimationFrame(() => {
+        const id = currentTarget.getAttribute('aria-controls');
+        if (id) document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' });
+    });
+}
 
 /** Закрывает меню после выбора и возвращает клавиатурный фокус к открывшей его кнопке. */
 export function CommentControls({ count, linkTo, sort, filters, subscribers, onSort, onFilter }: CommentControlsProps) {
-    const [menu, setMenu] = useState<Menu | null>(null);
+    const t = useTranslations();
     const [editor, setEditor] = useState<Editor | null>(null);
-    const bar = useRef<HTMLDivElement>(null);
-    const popup = useRef<HTMLDivElement>(null);
-    const sortButton = useRef<HTMLButtonElement>(null);
     const filterButton = useRef<HTMLButtonElement>(null);
-    const label = selectedLabel(filters);
+    const options = filterOptions(subscribers);
+    const selected = selectedLabel(filters);
+    const label =
+        selected === 'Filters.multiple' ? t('Filters.count', { count: Object.keys(filters).length }) : t(selected);
     const title = (
         <>
-            <span key={count}>{count}</span> {count === 1 ? 'comment' : 'comments'}
+            <span key={count}>{count}</span> {t('Comments.unit', { count })}
         </>
     );
-    useEffect(() => {
-        if (!menu) return;
-        popup.current?.scrollIntoView?.({ block: 'nearest' });
-        function outside(e: PointerEvent) {
-            if (!(e.target instanceof Node) || !bar.current?.contains(e.target)) setMenu(null);
-        }
-        document.addEventListener('pointerdown', outside);
-        return () => document.removeEventListener('pointerdown', outside);
-    }, [menu]);
 
-    function close() {
-        (menu === 'sort' ? sortButton : filterButton).current?.focus();
-        setMenu(null);
+    function selectSort(value: Sort) {
+        onSort(value);
         setEditor(null);
     }
-    function select(value: Filters) {
-        onFilter(value);
-        close();
+
+    function selectFilter(option: (typeof options)[number]) {
+        if ('editor' in option) {
+            setEditor(option.editor);
+            return;
+        }
+        onFilter(option.filters);
+        setEditor(null);
     }
-    function edit(value: Editor) {
-        setMenu(null);
-        setEditor(value);
+
+    function close() {
+        filterButton.current?.focus();
+        setEditor(null);
     }
-    function apply(e: SubmitEvent<HTMLFormElement>) {
-        e.preventDefault();
-        select(readFilters(new FormData(e.currentTarget)));
-    }
+
     return (
         <div
             onKeyDown={(e) => {
-                if (e.key === 'Escape' && (menu || editor)) {
+                if (editor && e.key === 'Escape' && !e.defaultPrevented) {
                     e.preventDefault();
                     close();
                 }
             }}
         >
-            <S.Bar
-                ref={bar}
-                onBlur={(e) => {
-                    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenu(null);
-                }}
-            >
+            <S.Bar>
                 <h2 aria-live='polite'>
                     {linkTo ? <NavigationLink href={commentsUrl(linkTo)}>{title}</NavigationLink> : title}
                 </h2>
                 <S.Popup>
-                    <S.Trigger
-                        variant='plain'
-                        ref={sortButton}
-                        aria-expanded={menu === 'sort'}
-                        onClick={() => setMenu(menu === 'sort' ? null : 'sort')}
-                    >
-                        <ArrowDownWideNarrow size={20} />
-                        {sort === 'top' ? 'Sort by' : 'Newest first'}
-                    </S.Trigger>
-                    {menu === 'sort' && (
-                        <S.Menu ref={popup} role='group' aria-label='Sort comments'>
-                            {(['top', 'newest'] as const).map((value) => (
-                                <Button
-                                    variant='plain'
-                                    key={value}
-                                    aria-pressed={sort === value}
-                                    onClick={() => {
-                                        onSort(value);
-                                        close();
-                                    }}
-                                >
-                                    <span>
-                                        {value === 'top' ? 'Top comments' : 'Newest first'}
-                                        <small>
-                                            {value === 'top'
-                                                ? 'Most likes and replies first'
-                                                : 'Most recent comments first'}
-                                        </small>
-                                    </span>
-                                    {value === sort && <Check size={17} />}
-                                </Button>
-                            ))}
+                    <Dropdown.Root modal={false}>
+                        <Dropdown.Trigger asChild onClick={reveal} onKeyDown={reveal}>
+                            <S.Trigger variant='plain'>
+                                <ArrowDownWideNarrow size={20} />
+                                {sort === 'top' ? t('Comments.sort') : t('Comments.newest')}
+                            </S.Trigger>
+                        </Dropdown.Trigger>
+                        <S.Menu aria-label={t('Comments.sortMenu')}>
+                            <Dropdown.RadioGroup value={sort}>
+                                {SORT_OPTIONS.map(([value, name, hint]) => (
+                                    <Dropdown.RadioItem
+                                        asChild
+                                        key={value}
+                                        value={value}
+                                        onSelect={() => selectSort(value)}
+                                    >
+                                        <Button variant='plain'>
+                                            <span>
+                                                {t(name)}
+                                                <small>{t(hint)}</small>
+                                            </span>
+                                            {value === sort && <Check size={17} />}
+                                        </Button>
+                                    </Dropdown.RadioItem>
+                                ))}
+                            </Dropdown.RadioGroup>
                         </S.Menu>
-                    )}
+                    </Dropdown.Root>
                 </S.Popup>
                 <S.Popup>
-                    <S.Trigger
-                        variant='plain'
-                        ref={filterButton}
-                        data-filter
-                        aria-expanded={menu === 'filter'}
-                        onClick={() => setMenu(menu === 'filter' ? null : 'filter')}
-                    >
-                        <Funnel size={16} />
-                        <span>{label}</span>
-                        <ChevronDown size={16} />
-                    </S.Trigger>
-                    {menu === 'filter' && (
-                        <S.Menu ref={popup} role='group' aria-label='Filter comments'>
-                            {PRESETS.map(([name, value]) => (
-                                <Button
-                                    variant='plain'
-                                    key={name}
-                                    aria-pressed={name === label}
-                                    onClick={() => select(value)}
-                                >
-                                    {name}
-                                    {name === label && <Check size={17} />}
-                                </Button>
-                            ))}
-                            {FIELDS.map(([key, name]) => (
-                                <Button
-                                    variant='plain'
-                                    key={key}
-                                    aria-pressed={name === label}
-                                    onClick={() => edit(key)}
-                                >
-                                    {name}…{name === label && <Check size={17} />}
-                                </Button>
-                            ))}
-                            {subscribers && (
-                                <Button
-                                    variant='plain'
-                                    aria-pressed={label === 'Minimum subscribers'}
-                                    onClick={() => edit('subscribers')}
-                                >
-                                    Minimum subscribers…
-                                    {label === 'Minimum subscribers' && <Check size={17} />}
-                                </Button>
-                            )}
-                            <Button
-                                variant='plain'
-                                aria-pressed={Object.keys(filters).length > 1}
-                                onClick={() => edit('multiple')}
-                            >
-                                Multiple filters…
-                                {Object.keys(filters).length > 1 && <Check size={17} />}
-                            </Button>
+                    <Dropdown.Root modal={false}>
+                        <Dropdown.Trigger asChild onClick={reveal} onKeyDown={reveal}>
+                            <S.Trigger variant='plain' ref={filterButton} data-filter>
+                                <Funnel size={16} />
+                                <span>{label}</span>
+                                <ChevronDown size={16} />
+                            </S.Trigger>
+                        </Dropdown.Trigger>
+                        <S.Menu aria-label={t('Filters.menu')}>
+                            <Dropdown.RadioGroup value={selected}>
+                                {options.map((option) => (
+                                    <Dropdown.RadioItem
+                                        asChild
+                                        key={option.name}
+                                        value={option.name}
+                                        onSelect={() => selectFilter(option)}
+                                    >
+                                        <Button variant='plain'>
+                                            {t(option.name)}
+                                            {'editor' in option && '…'}
+                                            <Dropdown.ItemIndicator asChild>
+                                                <Check size={17} />
+                                            </Dropdown.ItemIndicator>
+                                        </Button>
+                                    </Dropdown.RadioItem>
+                                ))}
+                            </Dropdown.RadioGroup>
                         </S.Menu>
-                    )}
+                    </Dropdown.Root>
                 </S.Popup>
             </S.Bar>
             {editor && (
-                <S.Panel key={editor} onSubmit={apply}>
-                    {FIELDS.map(
-                        ([key, name, placeholder]) =>
-                            (editor === 'multiple' || editor === key) && (
-                                <TextField
-                                    key={key}
-                                    autoFocus={editor === key || (editor === 'multiple' && key === 'author')}
-                                    name={key}
-                                    label={name}
-                                    defaultValue={filters[key]}
-                                    placeholder={placeholder}
-                                    maxLength={2000}
-                                    required={editor !== 'multiple'}
-                                />
-                            ),
-                    )}
-                    {subscribers && (editor === 'subscribers' || editor === 'multiple') && (
-                        <TextField
-                            label='Minimum subscribers'
-                            name='subscribers'
-                            type='number'
-                            min={0}
-                            autoFocus={editor === 'subscribers'}
-                            required={editor === 'subscribers'}
-                            defaultValue={filters.subscribers}
-                        />
-                    )}
-                    {editor === 'multiple' && (
-                        <>
-                            <label>
-                                Replies
-                                <select name='replies' defaultValue={filters.replies ?? ''}>
-                                    <option value=''>Any</option>
-                                    <option value='with'>With replies</option>
-                                    <option value='without'>Without replies</option>
-                                </select>
-                            </label>
-                            <div>
-                                {TOGGLES.map(([key, name]) => (
-                                    <label key={key}>
-                                        <input type='checkbox' name={key} defaultChecked={filters[key]} />
-                                        {name}
-                                    </label>
-                                ))}
-                            </div>
-                        </>
-                    )}
-                    <div>
-                        <Button type='submit'>Apply</Button>
-                        <Button variant='plain' onClick={close}>
-                            <X size={16} /> Cancel
-                        </Button>
-                    </div>
-                </S.Panel>
+                <FilterPanel
+                    key={editor}
+                    editor={editor}
+                    filters={filters}
+                    subscribers={subscribers}
+                    onFilter={onFilter}
+                    close={close}
+                />
             )}
         </div>
     );

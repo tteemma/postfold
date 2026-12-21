@@ -1,4 +1,5 @@
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from '../../../../../tests/render';
+import { act } from '@testing-library/react';
 import { test, expect, vi } from 'vitest';
 import { loadMore } from '@/server/posts/actions';
 import { useFeed } from './useFeed';
