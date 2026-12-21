@@ -11,21 +11,23 @@ const action = css`
   width: fit-content;
   border-radius: 40px;
   min-height: 46px;
-  gap: 12px;
+  gap: var(--space);
   padding: 0 23px;
-  font-size: 15px;
+  font-size: var(--label);
   font-weight: 600;
   color: var(--paper);
   background: var(--ink);
-  &:hover {
-    opacity: 0.85;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      opacity: 0.85;
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
     transition:
-      opacity 0.2s,
-      transform 0.2s;
+      opacity var(--fast) var(--ease-out),
+      transform var(--fast) var(--ease-out);
     &:active {
-      transform: scale(0.95);
+      transform: scale(var(--press));
     }
   }
 `;
@@ -40,13 +42,13 @@ const Control = styled.button<{ variant: "primary" | "icon" | "plain" }>`
   ${({ variant }) =>
     variant === "icon" &&
     css`
-      width: 42px;
-      height: 42px;
+      width: var(--control-size);
+      height: var(--control-size);
       border-radius: 50%;
       @media (prefers-reduced-motion: no-preference) {
-        transition: transform 0.2s;
+        transition: transform var(--fast) var(--ease-out);
         &:active {
-          transform: scale(0.95);
+          transform: scale(var(--press));
         }
       }
     `}

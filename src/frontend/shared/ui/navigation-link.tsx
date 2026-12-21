@@ -3,13 +3,9 @@
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import Link, { useLinkStatus } from "next/link";
+import { PendingNavigation } from "./pending-navigation";
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
-
-const reveal = keyframes`
-  from { visibility: hidden; }
-  to { visibility: visible; }
-`;
 
 const move = keyframes`
   from { transform: translateX(-100%); }
@@ -22,7 +18,7 @@ const Progress = styled.span`
   z-index: 10;
   pointer-events: none;
   height: 4px;
-  animation: ${reveal} 120ms step-end;
+  animation: pf-delayed 120ms step-end;
   overflow: hidden;
   background: var(--wash);
   &::after {
@@ -37,11 +33,14 @@ const Progress = styled.span`
   }
 `;
 
-function NavigationProgress() {
+function NavigationProgress({ href }: { href: string }) {
   const { pending } = useLinkStatus();
   return pending
     ? createPortal(
-        <Progress role="status" aria-label="Loading page" />,
+        <>
+          <Progress role="status" aria-label="Loading page" />
+          <PendingNavigation href={href} />
+        </>,
         document.body,
       )
     : null;
@@ -54,7 +53,13 @@ export function NavigationLink({
   return (
     <Link {...props}>
       {children}
-      <NavigationProgress />
+      <NavigationProgress
+        href={
+          typeof props.href === "string"
+            ? props.href
+            : (props.href.pathname ?? "")
+        }
+      />
     </Link>
   );
 }

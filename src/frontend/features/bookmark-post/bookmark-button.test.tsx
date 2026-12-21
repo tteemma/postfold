@@ -68,3 +68,32 @@ test("saving another post retains usable bookmarks in a partially corrupted list
   await user.click(screen.getByRole("button", { name: "Save post 9" }));
   expect(JSON.parse(localStorage.getItem("postfold")!)).toEqual([post, older]);
 });
+
+test("storage events stop reading saved posts after the provider unmounts", () => {
+  const { unmount } = render(
+    <BookmarksProvider>
+      <BookmarkButton post={post} />
+    </BookmarksProvider>,
+  );
+  const read = vi.spyOn(Storage.prototype, "getItem");
+  fireEvent(window, new StorageEvent("storage", { key: "postfold-theme" }));
+  expect(read).not.toHaveBeenCalled();
+  unmount();
+  fireEvent(window, new StorageEvent("storage", { key: "postfold" }));
+  expect(read).not.toHaveBeenCalled();
+});
+
+test("unreadable storage can recover after a valid update in another tab", () => {
+  localStorage.setItem("postfold", "{");
+  render(
+    <BookmarksProvider>
+      <BookmarkButton post={post} />
+    </BookmarksProvider>,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("couldn’t be read");
+  expect(localStorage.getItem("postfold")).toBe("{");
+  localStorage.setItem("postfold", JSON.stringify([post]));
+  fireEvent(window, new StorageEvent("storage", { key: "postfold" }));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
+});

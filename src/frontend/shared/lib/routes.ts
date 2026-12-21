@@ -6,3 +6,9 @@ export function parsePostSlug(slug: string) {
   const id = Number(match[1]);
   return Number.isSafeInteger(id) ? { id, comments: Boolean(match[2]) } : null;
 }
+
+export function isSaved(value: string | string[] | undefined) {
+  return Array.isArray(value)
+    ? value.length === 1 && value[0] === "1"
+    : value === "1";
+}

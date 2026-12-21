@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { commentsUrl, parsePostSlug, postUrl } from "./routes";
+import { isSaved, commentsUrl, parsePostSlug, postUrl } from "./routes";
 
 test("post links round-trip through the single dynamic segment", () => {
   expect(postUrl(9)).toBe("/post-9");
@@ -20,3 +20,10 @@ test.each([
   "posts/1",
   "post-9007199254740992",
 ])("rejects %s", (slug) => expect(parsePostSlug(slug)).toBeNull());
+
+test("server and header require one unambiguous saved parameter", () => {
+  expect(isSaved("1")).toBe(true);
+  expect(isSaved(["1"])).toBe(true);
+  expect(isSaved(["1", "0"])).toBe(false);
+  expect(isSaved(undefined)).toBe(false);
+});
