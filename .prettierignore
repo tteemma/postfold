@@ -1,0 +1,10 @@
+node_modules
+.next
+.data
+.taste-skill
+test-results
+playwright-report
+coverage
+next-env.d.ts
+package-lock.json
+AGENTS.md
