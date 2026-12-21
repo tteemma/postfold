@@ -1,4 +1,1 @@
-export {
-  PublishCommentForm,
-  PublishCommentSkeleton,
-} from "./ui/PublishCommentForm";
+export { PublishCommentForm, PublishCommentSkeleton } from './ui/PublishCommentForm';

@@ -1,67 +1,58 @@
-"use client";
-import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+'use client';
+import { useEffect, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 
-import "./theme.css";
-import styled from "@emotion/styled";
-import { Button } from "@/frontend/shared/ui";
+import './theme.css';
+import styled from '@emotion/styled';
+import { Button } from '@/frontend/shared/ui';
 const Toggle = styled(Button)`
-  border: 1px solid var(--line);
-  &:hover {
-    background: var(--wash);
-  }
-  display: grid;
-  svg {
-    grid-area: 1 / 1;
-    @media (prefers-reduced-motion: no-preference) {
-      transition:
-        opacity var(--fast) var(--ease-out),
-        transform var(--settle) var(--ease-out);
+    border: 1px solid var(--line);
+    &:hover {
+        background: var(--wash);
     }
-  }
-  .sun,
-  [data-theme="dark"] & .moon {
-    opacity: 0;
-    @media (prefers-reduced-motion: no-preference) {
-      transform: rotate(-35deg) scale(0.82);
+    display: grid;
+    svg {
+        grid-area: 1 / 1;
+        @media (prefers-reduced-motion: no-preference) {
+            transition:
+                opacity var(--fast) var(--ease-out),
+                transform var(--settle) var(--ease-out);
+        }
     }
-  }
-  [data-theme="dark"] & .sun {
-    opacity: 1;
-    transform: none;
-  }
-  @media (max-width: 700px) {
-    width: 38px;
-    height: 38px;
-  }
+    .sun,
+    [data-theme='dark'] & .moon {
+        opacity: 0;
+        @media (prefers-reduced-motion: no-preference) {
+            transform: rotate(-35deg) scale(0.82);
+        }
+    }
+    [data-theme='dark'] & .sun {
+        opacity: 1;
+        transform: none;
+    }
+    @media (max-width: 700px) {
+        width: 38px;
+        height: 38px;
+    }
 `;
 
 export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-  useEffect(
-    () => setDark(document.documentElement.dataset.theme === "dark"),
-    [],
-  );
-  function toggle() {
-    const root = document.documentElement;
-    const next = root.dataset.theme === "dark" ? "light" : "dark";
-    root.dataset.themeTransition = "";
-    root.dataset.theme = next;
-    setDark(next === "dark");
-    try {
-      localStorage.setItem("postfold-theme", next);
-    } catch {
+    const [dark, setDark] = useState(false);
+    useEffect(() => setDark(document.documentElement.dataset.theme === 'dark'), []);
+    function toggle() {
+        const root = document.documentElement;
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.themeTransition = '';
+        root.dataset.theme = next;
+        setDark(next === 'dark');
+        try {
+            localStorage.setItem('postfold-theme', next);
+        } catch {}
     }
-  }
-  return (
-    <Toggle
-      variant="icon"
-      aria-label="Dark theme"
-      aria-pressed={dark}
-      onClick={toggle}
-    >
-      <Moon className="moon" size={20} />
-      <Sun className="sun" size={20} />
-    </Toggle>
-  );
+    return (
+        <Toggle variant='icon' aria-label='Dark theme' aria-pressed={dark} onClick={toggle}>
+            <Moon className='moon' size={20} />
+            <Sun className='sun' size={20} />
+        </Toggle>
+    );
 }
