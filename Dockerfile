@@ -1,7 +1,15 @@
-FROM node:24-bookworm-slim AS build
+FROM node:24-bookworm-slim AS deps
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
+
+FROM deps AS seed
+COPY scripts/seed-covers.mjs scripts/
+COPY src/server/covers/sources.json src/server/covers/
+USER node
+CMD ["node", "scripts/seed-covers.mjs"]
+
+FROM deps AS build
 COPY . .
 RUN npm run build
 
@@ -9,7 +17,6 @@ FROM node:24-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/.next/standalone ./
-COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 USER node
 EXPOSE 3000

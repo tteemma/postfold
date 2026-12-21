@@ -158,3 +158,45 @@ test("the server renders the post with Emotion styles before hydration", async (
     await context.close();
   }
 });
+
+test("compact reader, author and navigation at both ends of the feed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/post-8");
+  await expect(page.getByText(/Author 1/)).toBeVisible();
+  await expect(page.locator("article p")).toHaveCSS("white-space", "normal");
+  const cover = page.locator("article .cover");
+  expect((await cover.boundingBox())!.height).toBeLessThanOrEqual(190);
+  await expect(
+    page.getByRole("link", { name: "View comments" }),
+  ).toBeInViewport();
+  await expect(
+    page.getByRole("button", { name: "Save post 8" }),
+  ).toBeInViewport();
+  const next = page.getByRole("link", { name: "Next post" });
+  const previous = page.getByRole("link", { name: "Previous post" });
+  await next.click();
+  await expect(page).toHaveURL(/\/post-9$/);
+  await previous.click();
+  await expect(page).toHaveURL(/\/post-8$/);
+  await page.goto("/post-1");
+  await expect(next).toHaveAttribute("href", "/post-2");
+  await expect(previous).toHaveCount(0);
+  const last = process.env.BASE_URL ? 100 : 25;
+  await page.goto("/post-" + last);
+  await expect(previous).toHaveAttribute("href", "/post-" + (last - 1));
+  await expect(next).toHaveCount(0);
+});
+
+test("media endpoint returns cacheable WebP and rejects unrecognized keys", async ({
+  request,
+}) => {
+  const response = await request.get("/api/covers/8");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("image/webp");
+  expect(response.headers()["cache-control"]).toContain("max-age=");
+  expect((await response.body()).toString("ascii", 8, 12)).toBe("WEBP");
+  expect((await request.get("/api/covers/bad-key")).status()).toBe(404);
+  expect((await request.get("/covers/8.webp")).status()).toBe(404);
+});

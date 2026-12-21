@@ -8,7 +8,14 @@ export default defineConfig({
     : [
         { command: "node tests/api.mjs", port: 3217 },
         {
-          env: { POSTS_ORIGIN: "http://127.0.0.1:3217" },
+          env: {
+            POSTS_ORIGIN: "http://127.0.0.1:3217",
+            S3_ENDPOINT: "http://127.0.0.1:3217",
+            S3_BUCKET: "fixtures",
+            AWS_REGION: "us-east-1",
+            AWS_ACCESS_KEY_ID: "fixture",
+            AWS_SECRET_ACCESS_KEY: "fixture",
+          },
           command: "npm run dev -- --hostname localhost --port 3215",
           url: "http://localhost:3215",
           timeout: 60000,

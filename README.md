@@ -1,6 +1,6 @@
 # Postfold
 
-Адаптивная лента на Next.js 16, App Router, React 19 и TypeScript. Нужен Node.js 24 LTS (24.15+) и доступ к JSONPlaceholder. Секреты и база данных не требуются.
+Адаптивная лента на Next.js 16, App Router, React 19 и TypeScript. Нужен Node.js 24 LTS (24.15+) и доступ к JSONPlaceholder. При запуске без S3 фотографии загружаются с Unsplash. Для этого режима ключи не нужны.
 
 ## Запуск
 
@@ -17,6 +17,21 @@ docker run --rm -p 3000:3000 postfold
 ```
 
 Образ запускает standalone-сервер от пользователя node. Данные запрашиваются во время работы приложения.
+
+## Обложки в S3
+
+Для запуска с локальным S3-совместимым хранилищем [SeaweedFS](https://github.com/seaweedfs/seaweedfs) используйте Docker Compose. В новом клоне один раз создайте локальный секрет. Если файл `.env` уже есть, добавьте в него переменную `POSTFOLD_S3_SECRET`, сохранив остальные настройки.
+
+```sh
+test -e .env || (umask 077 && printf 'POSTFOLD_S3_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
+docker compose up --build -d
+```
+
+По умолчанию сайт открывается на http://127.0.0.1:3000. Порт можно изменить через `POSTFOLD_PORT`. Сервис `seed` заполняет пустой бакет из [списка источников](src/server/covers/sources.json) и пропускает уже загруженные файлы. При первом запуске нужен доступ к Unsplash. Если часть фотографий недоступна, сайт запустится с неполным набором. Повторите загрузку через `docker compose run --rm seed`. Данные сохраняются в томе `covers` после `docker compose down`. У хранилища нет опубликованных портов.
+
+При подключении своего бакета задайте в окружении сервера `S3_BUCKET`, `AWS_REGION` и учётные данные AWS SDK. Для S3-совместимого сервиса также задайте `S3_ENDPOINT`. Для первичной загрузки в существующий бакет запустите `node scripts/seed-covers.mjs` с правами чтения и записи. Для самого приложения достаточно права читать объекты `covers/*.webp`.
+
+Маршрут `/api/covers/{id}` выбирает обложку по номеру поста, не принимает адрес источника или произвольный ключ и передаёт изображение оптимизатору Next.js. Ключи S3 остаются на сервере. Сами иллюстрации доступны посетителям сайта. При ошибке загрузки остаётся цветной фон, текст доступен.
 
 ## Архитектура
 
@@ -41,14 +56,14 @@ docker run --rm -p 3000:3000 postfold
 
 ### Сервер
 
-В `src/server` два предметных модуля, `posts` и `comments`. В каждом `index.ts` открывает чтение для серверных страниц, `actions.ts` проверяет параметры клиентских вызовов, `repository.ts` знает адреса и формат внешнего API. Общий HTTP-клиент `shared/json-placeholder.ts` задаёт таймаут и проверяет ответы. При сетевом сбое GET повторяется один раз в пределах 10 секунд. POST автоматически не повторяется.
+В `src/server` находятся модули постов, комментариев и обложек. `covers` отвечает за чтение изображений. Модули `posts` и `comments` работают с JSONPlaceholder. В каждом `index.ts` открывает чтение для серверных страниц, `actions.ts` проверяет параметры клиентских вызовов, `repository.ts` знает адреса и формат внешнего API. Общий HTTP-клиент `shared/json-placeholder.ts` задаёт таймаут и проверяет ответы. При сетевом сбое GET повторяется один раз в пределах 10 секунд. POST автоматически не повторяется.
 
 `src/shared/contracts` содержит схемы Zod и выведенные типы данных для обеих сторон. Запросы и репозитории защищены через `server-only`. Браузер вызывает Server Actions для подгрузки и отправки формы.
 
 ## Маршруты и данные
 
 - На / сервер загружает первую страницу GET /posts. Show More вызывает Server Action с количеством показанных записей. Параметры _start и _limit позволяют получить 12 постов и проверить наличие следующего. Закладки хранятся в localStorage, фильтр доступен через /?saved=1.
-- На /post-1 сервер запрашивает GET /posts/1.
+- На /post-1 сервер запрашивает GET /posts/1. Для навигации параллельно запрашивается до трёх записей через GET /posts. Suspense позволяет показать текст, пока загружаются ссылки на соседние публикации. Автор указан по userId. Текст показан одним абзацем.
 - На /post-1-comments сервер параллельно запрашивает пост и GET /posts/1/comments. Server Action проверяет поля через Zod и отправляет POST /posts/1/comments. При ошибке текст остаётся в форме. После успеха комментарий появляется первым. JSONPlaceholder имитирует запись, поэтому после перезагрузки он исчезнет. Для проверки используйте вымышленные данные.
 
 В `app/[slug]/page.tsx` функция `parsePostSlug` проверяет весь сегмент URL. Допускаются только post-{id} и post-{id}-comments с положительным целым безопасным ID без ведущих нулей. Некорректный адрес и отсутствующий пост возвращают 404. Прямое открытие и навигация через Link используют один обработчик.
@@ -69,6 +84,6 @@ Playwright поднимает Next.js и локальный HTTP-сервер с
 
 ## Оформление
 
-Шрифт Public Sans поставляется с [лицензией SIL OFL](app/font/OFL.txt). Фотографии хранятся локально, используются как иллюстрации и повторяются с интервалом в 21 публикацию. Источники по номерам файлов по [лицензии Unsplash](https://unsplash.com/license)
+Шрифт Public Sans поставляется с [лицензией SIL OFL](app/font/OFL.txt). Фотографии используются как иллюстрации и повторяются с интервалом в 21 публикацию. Источники по номерам файлов по [лицензии Unsplash](https://unsplash.com/license)
 
 [1](https://images.unsplash.com/photo-1469474968028-56623f02e42e), [2](https://images.unsplash.com/photo-1518837695005-2083093ee35b), [3](https://images.unsplash.com/photo-1500530855697-b586d89ba3ee), [4](https://images.unsplash.com/photo-1501854140801-50d01698950b), [5](https://images.unsplash.com/photo-1516483638261-f4dbaf036963), [6](https://images.unsplash.com/photo-1470770841072-f978cf4d019e), [7](https://images.unsplash.com/photo-1506905925346-21bda4d32df4), [8](https://images.unsplash.com/photo-1500534314209-a25ddb2bd429), [9](https://images.unsplash.com/photo-1507525428034-b723cf961d3e), [10](https://images.unsplash.com/photo-1473448912268-2022ce9509d8), [11](https://images.unsplash.com/photo-1493246507139-91e8fad9978e), [12](https://images.unsplash.com/photo-1500534623283-312aade485b7), [13](https://images.unsplash.com/photo-1473116763249-2faaef81ccda), [14](https://images.unsplash.com/photo-1464822759023-fed622ff2c3b), [15](https://images.unsplash.com/photo-1510312305653-8ed496efae75), [16](https://images.unsplash.com/photo-1501785888041-af3ef285b470), [17](https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05), [18](https://images.unsplash.com/photo-1519681393784-d120267933ba), [19](https://images.unsplash.com/photo-1470252649378-9c29740c9fa8), [20](https://images.unsplash.com/photo-1472396961693-142e6e269027), [21](https://images.unsplash.com/photo-1472214103451-9374bd1c798e).

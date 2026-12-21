@@ -9,7 +9,7 @@ export async function CommentsPage({ id }: { id: number }) {
   const [post, comments] = await Promise.all([getPost(id), getComments(id)]);
   return (
     <Thread>
-      <PostNavigation post={post} discussion />
+      <PostNavigation post={post} />
       <Subject>
         <Cover id={id} eager />
         <h1>{post.title}</h1>

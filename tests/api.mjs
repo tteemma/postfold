@@ -14,6 +14,16 @@ const comments = Array.from({ length: 5 }, (_, i) => ({
 let disconnect = true;
 createServer(async (req, res) => {
   const { pathname, searchParams } = new URL(req.url, "http://localhost");
+  if (/^\/fixtures\/covers\/\d+\.webp$/.test(pathname)) {
+    // A 4 × 3 pixel WebP keeps the optimizer test independent of the CDN.
+    res.setHeader("Content-Type", "image/webp");
+    return res.end(
+      Buffer.from(
+        "UklGRioAAABXRUJQVlA4IB4AAABwAQCdASoEAAMAAUAmJZwCdAFAAAD+89ra4GRZAAA=",
+        "base64",
+      ),
+    );
+  }
   res.setHeader("Content-Type", "application/json");
   if (pathname === "/posts") {
     const offset = Number(searchParams.get("_start"));
@@ -30,7 +40,9 @@ createServer(async (req, res) => {
     }
     return res.end(JSON.stringify(posts[1]));
   }
-  if (pathname === "/posts/1") return res.end(JSON.stringify(posts[0]));
+  const match = /^\/posts\/([1-9]\d*)$/.exec(pathname);
+  if (match && posts[Number(match[1]) - 1])
+    return res.end(JSON.stringify(posts[Number(match[1]) - 1]));
   if (pathname === "/posts/1/comments") {
     if (req.method === "GET") return res.end(JSON.stringify(comments));
     let raw = "";

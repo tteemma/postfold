@@ -5,29 +5,45 @@ export const Reader = styled.article`
   margin: auto;
   overflow-wrap: anywhere;
   h1 {
-    font-size: clamp(32px, 4vw, 54px);
-    letter-spacing: -0.045em;
-    line-height: 1.07;
-    margin-bottom: 30px;
+    font-size: clamp(30px, 3.6vw, 46px);
+    letter-spacing: -0.04em;
+    line-height: 1.1;
   }
   .cover {
-    aspect-ratio: 2.1;
+    aspect-ratio: auto;
+    height: clamp(164px, 28vh, 236px);
+  }
+  .cover img {
+    object-position: center;
   }
   p {
-    font-size: clamp(19px, 1.7vw, 22px);
-    line-height: 1.65;
-    margin: 32px 0;
-    white-space: pre-line;
+    font-size: clamp(18px, 1.5vw, 20px);
+    line-height: 1.58;
+    margin: 22px 0 24px;
+    white-space: normal;
   }
   p:first-letter {
     text-transform: uppercase;
   }
   @media (max-width: 700px) {
     .cover {
-      aspect-ratio: 1.5;
+      height: clamp(136px, 40vw, 190px);
+      border-radius: 14px;
     }
     p {
-      margin: 24px 0;
+      margin: 18px 0 22px;
     }
+  }
+`;
+export const Byline = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 13px 0 18px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  span {
+    margin: 0 3px;
   }
 `;

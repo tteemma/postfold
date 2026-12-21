@@ -1,23 +1,48 @@
-import { MessagesSquare } from "lucide-react";
-import { getPost } from "@/server/posts";
+import { Suspense } from "react";
+import type { Post } from "@/shared/contracts";
+import { UserRound } from "lucide-react";
+import { getPost, getPostNeighbors } from "@/server/posts";
 import { Cover } from "@/frontend/entities/post";
-import { PostNavigation } from "@/frontend/widgets/post-navigation";
-import { ButtonLink } from "@/frontend/shared/ui";
-import { commentsUrl } from "@/frontend/shared/lib/routes";
-import { Reader } from "./reader";
+import {
+  PostNavigation,
+  PostActions,
+} from "@/frontend/widgets/post-navigation";
+import { Reader, Byline } from "./reader";
+
+async function Navigation({
+  post,
+  links,
+}: {
+  post: Post;
+  links: ReturnType<typeof getPostNeighbors>;
+}) {
+  return <PostNavigation post={post} neighbors={await links} />;
+}
 
 export async function PostPage({ id }: { id: number }) {
+  const links = getPostNeighbors(id);
   const post = await getPost(id);
   return (
     <Reader>
-      <PostNavigation post={post} />
+      <Suspense
+        fallback={
+          <PostNavigation
+            post={post}
+            neighbors={{ previous: null, next: null }}
+          />
+        }
+      >
+        <Navigation post={post} links={links} />
+      </Suspense>
       <h1>{post.title}</h1>
-      <Cover id={id} large />
+      <Byline>
+        <UserRound size={17} />
+        Author {post.userId}
+        <span aria-hidden="true">·</span>Post {post.id}
+      </Byline>
+      <Cover id={id} reader />
       <p>{post.body}</p>
-      <ButtonLink href={commentsUrl(id)}>
-        <MessagesSquare size={20} />
-        View comments
-      </ButtonLink>
+      <PostActions post={post} />
     </Reader>
   );
 }

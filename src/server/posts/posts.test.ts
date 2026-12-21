@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { afterEach, expect, test, vi } from "vitest";
-import { getPost, pageOfPosts } from "./index";
+import { getPost, getPostNeighbors, pageOfPosts } from "./index";
 import { loadMore } from "./actions";
 
 vi.mock("server-only", () => ({}));
@@ -57,4 +57,21 @@ test("an unknown post becomes a route-level 404", async () => {
 test("malformed data is reported as a failed page, not the end of the feed", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([{ id: 1 }])));
   expect(await loadMore(0)).toBeNull();
+});
+
+test("navigation uses the adjacent records in a three-post window", async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json(posts.slice(0, 3)));
+  vi.stubGlobal("fetch", fetch);
+  expect(await getPostNeighbors(14)).toEqual({ previous: 13, next: 15 });
+  expect(fetch).toHaveBeenCalledWith(
+    expect.stringMatching(/_start=12&_limit=3$/),
+    expect.anything(),
+  );
+});
+test("unavailable neighbours don't prevent reading a post", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(null, { status: 503 })),
+  );
+  expect(await getPostNeighbors(8)).toEqual({ previous: null, next: null });
 });
