@@ -67,7 +67,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            - run: docker compose config --quiet
+            - run: POSTFOLD_JWT_SECRET="$(openssl rand -hex 32)" docker compose config --quiet
               env:
                   POSTFOLD_S3_SECRET: fixture
             - run: docker build -t postfold:ci .

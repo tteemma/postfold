@@ -6,6 +6,7 @@ import { expect, test } from 'vitest';
 const layers = ['pages', 'widgets', 'features', 'entities', 'shared'];
 
 function allowed(from: string, to: string, client: boolean) {
+    if (from === 'proxy.ts') return !client && to === 'server/auth';
     const [root, layer, slice] = from.split('/');
     const [target, next, module, ...deep] = to.split('/');
     if (target === 'shared') return root === 'shared' || to === 'shared/contracts';

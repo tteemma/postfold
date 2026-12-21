@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
@@ -19,6 +20,7 @@ export default defineConfig({
               {
                   env: {
                       POSTFOLD_E2E: '1',
+                      POSTFOLD_JWT_SECRET: randomBytes(32).toString('hex'),
                       POSTFOLD_AUTH_DB: join(tmpdir(), `postfold-test-${Date.now()}`, 'accounts.sqlite'),
                       POSTS_ORIGIN: `http://127.0.0.1:3217/run-${Date.now()}`,
                       S3_ENDPOINT: 'http://127.0.0.1:3217',

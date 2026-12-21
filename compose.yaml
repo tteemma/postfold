@@ -21,7 +21,9 @@ services:
         networks: [media, default]
     web:
         build: .
-        environment: *storage
+        environment:
+            <<: *storage
+            POSTFOLD_JWT_SECRET: ${POSTFOLD_JWT_SECRET:?Set POSTFOLD_JWT_SECRET in .env}
         depends_on:
             seed:
                 condition: service_completed_successfully

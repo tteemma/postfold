@@ -4,6 +4,7 @@ import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { refresh } from 'next/cache';
 import { saveProfile } from '../avatars';
 import { getAccount, endSession, startSession } from './index';
+import { assertSessionConfig } from './tokens';
 import { credentials, displayName } from './schema';
 import { allowAttempt, findCredentials, registerAccount } from './storage';
 import { prepareThumbnail } from './thumbnail';
@@ -41,6 +42,7 @@ export async function authenticate(_previous: AccountActionState, form: FormData
     if (active >= MAX_ACTIVE_ATTEMPTS) return { error: 'Please try again in a moment.' };
     active++;
     try {
+        assertSessionConfig();
         if (!allowAttempt(email)) return { error: 'Too many attempts. Try again in a minute.' };
         const account = findCredentials(email);
         const salt = account?.salt ?? randomBytes(16);

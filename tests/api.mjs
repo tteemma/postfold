@@ -74,7 +74,7 @@ createServer(async (req, res) => {
         }
         return res.end('[]');
     }
-    if (/^\/posts\/[14568]\/comments$/.test(pathname)) {
+    if (/^\/posts\/[145689]\/comments$/.test(pathname)) {
         if (req.method === 'GET') return res.end(JSON.stringify(comments));
         let raw = '';
         for await (const chunk of req) raw += chunk;

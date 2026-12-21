@@ -12,15 +12,17 @@ export function databasePath() {
 
 /**
  * Лениво открывает общее соединение. При первом обращении создаёт отсутствующие таблицы
- * и добавляет поле avatar_key в старые базы. Перенос самих BLOB выполняет migrateAvatars.
+ * и обновляет схему профилей и сессий. Перенос самих BLOB выполняет migrateAvatars.
  */
 export function database() {
     if (connection) return connection;
     const path = databasePath();
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     const db = new DatabaseSync(path);
-    db.exec(`
+    try {
+        db.exec(`
     PRAGMA busy_timeout = 5000;
+    BEGIN IMMEDIATE;
     CREATE TABLE IF NOT EXISTS accounts (
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
       salt BLOB NOT NULL, password_hash BLOB NOT NULL
@@ -41,8 +43,22 @@ export function database() {
       digest TEXT PRIMARY KEY, total INTEGER NOT NULL, expires INTEGER NOT NULL
     );
   `);
-    if (!db.prepare("SELECT 1 FROM pragma_table_info('accounts') WHERE name='avatar_key'").get())
-        db.exec('ALTER TABLE accounts ADD COLUMN avatar_key TEXT');
+        if (!db.prepare("SELECT 1 FROM pragma_table_info('accounts') WHERE name='avatar_key'").get())
+            db.exec('ALTER TABLE accounts ADD COLUMN avatar_key TEXT');
+        // В старых строках digest остаётся одноразовым ключом обмена до прежнего expires.
+        if (!db.prepare("SELECT 1 FROM pragma_table_info('sessions') WHERE name='access_digest'").get())
+            db.exec(`
+            ALTER TABLE sessions ADD COLUMN access_digest TEXT;
+            ALTER TABLE sessions ADD COLUMN access_expires INTEGER;
+            ALTER TABLE sessions ADD COLUMN previous_digest TEXT;
+            CREATE UNIQUE INDEX sessions_by_access ON sessions(access_digest);
+            CREATE INDEX sessions_by_previous ON sessions(previous_digest);
+        `);
+        db.exec('COMMIT');
+    } catch (error) {
+        db.close();
+        throw error;
+    }
     connection = db;
     return db;
 }

@@ -3,6 +3,7 @@ set -euo pipefail
 
 container=$(docker run -d -p 127.0.0.1::3000 \
     --mount "type=bind,source=$PWD/tests/api.mjs,target=/tmp/api.mjs,readonly" \
+    -e POSTFOLD_JWT_SECRET="$(openssl rand -hex 32)" \
     -e POSTS_ORIGIN=http://127.0.0.1:3217 \
     -e S3_ENDPOINT=http://127.0.0.1:3217 -e S3_BUCKET=fixtures \
     -e AWS_REGION=us-east-1 -e AWS_ACCESS_KEY_ID=fixture -e AWS_SECRET_ACCESS_KEY=fixture \

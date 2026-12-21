@@ -1,5 +1,7 @@
+import jwt from 'jsonwebtoken';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { authenticate, logout, updateProfile } from './actions';
+import { ACCESS, REFRESH, digest, issue, rotate } from './tokens';
 import { getAccount } from './index';
 import { database } from '../shared/database';
 
@@ -34,25 +36,32 @@ function submit(intent = 'register', password = 'one long test passphrase', emai
 test('registration, session rotation, logout and case-insensitive login', async () => {
     expect(await getAccount()).toBeNull();
     expect(await submit()).toEqual({ error: '' });
-    expect(set).toHaveBeenCalledWith(
-        'postfold_session',
-        expect.any(String),
-        expect.objectContaining({ secure: true, httpOnly: true, sameSite: 'lax' }),
-    );
-    const first = jar.get('postfold_session');
+    for (const name of [ACCESS, REFRESH])
+        expect(set).toHaveBeenCalledWith(
+            name,
+            expect.any(String),
+            expect.objectContaining({ secure: true, httpOnly: true, sameSite: 'lax' }),
+        );
+    const first = jar.get(ACCESS);
     expect.assert(first);
     expect(await getAccount()).toEqual({ id: 1, name: 'Reader' });
-    expect(database().prepare('SELECT digest FROM sessions').get()?.digest).not.toBe(first);
+    const refresh = jar.get(REFRESH);
+    expect.assert(refresh);
+    expect(database().prepare('SELECT digest, access_digest FROM sessions').get()).toEqual({
+        digest: digest(refresh),
+        access_digest: digest(first),
+    });
     expect((await submit()).error).toBeTruthy();
     await logout();
-    jar.set('postfold_session', first);
+    expect(rotate(undefined, refresh)).toBeUndefined();
+    jar.set(ACCESS, first);
     expect(await getAccount()).toBeNull();
     expect((await submit('login', 'a wrong password')).error).toBeTruthy();
     expect(await getAccount()).toBeNull();
     expect(await submit('login', undefined, 'reader@example.org')).toEqual({
         error: '',
     });
-    expect(jar.get('postfold_session')).not.toEqual(first);
+    expect(jar.get(ACCESS)).not.toEqual(first);
     expect(await getAccount()).toEqual({ id: 1, name: 'Reader' });
     database().exec('UPDATE sessions SET expires=0');
     expect(await getAccount()).toBeNull();
@@ -85,4 +94,150 @@ test('profile edits require the same session and a valid thumbnail', async () =>
     form.delete('avatar');
     expect((await updateProfile(form)).error).toBe('');
     expect((await getAccount())?.name).toBe('Updated');
+});
+
+test('single-use refresh, absolute expiry and independent devices', async () => {
+    await submit();
+    const access = jar.get(ACCESS);
+    const refresh = jar.get(REFRESH);
+    expect.assert(access && refresh);
+    const row = database().prepare('SELECT expires, access_expires FROM sessions').get();
+    expect(Number(row?.expires) - Number(row?.access_expires)).toBe((7 * 24 * 60 - 15) * 60000);
+    expect(rotate(access, refresh)).toBeUndefined();
+    const other = issue(1);
+    database().prepare('UPDATE sessions SET access_expires=0 WHERE digest=?').run(digest(refresh));
+    expect(await getAccount()).toBeNull();
+    const next = rotate(access, refresh);
+    expect.assert(next);
+    expect(next.expires).toBe(row?.expires);
+    expect(rotate(access, refresh)).toBeUndefined();
+    expect(rotate(undefined, undefined, next.refresh)).toBeUndefined();
+    jar.set(ACCESS, next.access);
+    expect((await getAccount())?.id).toBe(1);
+    const rotated = rotate(undefined, next.refresh);
+    expect.assert(rotated);
+    expect(await getAccount()).toBeNull();
+    jar.delete(ACCESS);
+    jar.set(REFRESH, rotated.refresh);
+    await logout();
+    expect(rotate(undefined, rotated.refresh)).toBeUndefined();
+    jar.set(ACCESS, other.access);
+    expect((await getAccount())?.id).toBe(1);
+    database().exec('UPDATE sessions SET expires=0');
+    expect(rotate(undefined, other.refresh)).toBeUndefined();
+});
+
+test('logout racing a refresh revokes the winning pair', async () => {
+    await submit();
+    jar.delete(ACCESS);
+    const next = rotate(undefined, jar.get(REFRESH));
+    expect.assert(next);
+    await logout();
+    jar.set(ACCESS, next.access);
+    expect(await getAccount()).toBeNull();
+    expect(rotate(undefined, next.refresh)).toBeUndefined();
+});
+
+test('both JWTs have signed, distinct identities and fixed deadlines', async () => {
+    await submit();
+    const key = Buffer.from(String(process.env.POSTFOLD_JWT_SECRET), 'hex');
+    const ids = new Set();
+    for (const [cookie, audience, lifetime] of [
+        [ACCESS, 'access', 900],
+        [REFRESH, 'refresh', 604800],
+    ] as const) {
+        const token = jar.get(cookie);
+        expect.assert(token);
+        const claims = jwt.verify(token, key, { algorithms: ['HS256'], issuer: 'postfold', audience });
+        expect.assert(typeof claims !== 'string' && claims.iat);
+        expect(claims).toMatchObject({
+            sub: '1',
+            jti: expect.stringMatching(/^[a-f0-9]{64}$/),
+            exp: claims.iat + lifetime,
+        });
+        ids.add(claims.jti);
+    }
+    expect(ids.size).toBe(2);
+});
+
+test('matching SQLite digests cannot bypass JWT validation', async () => {
+    await submit();
+    const key = Buffer.from(String(process.env.POSTFOLD_JWT_SECRET), 'hex');
+    const original = issue(1);
+    database().exec('DELETE FROM sessions');
+    const insert = database().prepare(
+        'INSERT INTO sessions (account_id, access_digest, digest, access_expires, expires) VALUES (1,?,?,?,?)',
+    );
+    for (const [token, swapped] of [
+        [original.access, original.refresh],
+        [original.refresh, original.access],
+    ]) {
+        const claims = jwt.decode(token);
+        expect.assert(claims && typeof claims !== 'string' && claims.iat);
+        for (const invalid of [
+            swapped,
+            jwt.sign(claims, Buffer.alloc(32)),
+            jwt.sign(claims, key, { algorithm: 'HS384' }),
+            jwt.sign({ ...claims, iss: 'other' }, key),
+            jwt.sign({ ...claims, sub: '2' }, key),
+            jwt.sign({ ...claims, jti: '' }, key),
+            jwt.sign({ ...claims, iat: claims.iat + 60 }, key),
+            jwt.sign({ ...claims, iat: claims.iat - 60, exp: claims.iat }, key),
+        ]) {
+            insert.run(digest(invalid), digest(invalid), original.expires, original.expires);
+            jar.set(ACCESS, invalid);
+            if (token === original.access) expect(await getAccount()).toBeNull();
+            else expect(rotate(undefined, invalid)).toBeUndefined();
+            database().exec('DELETE FROM sessions');
+        }
+    }
+});
+
+test('opaque refresh migrates once even with a live opaque access', async () => {
+    await submit();
+    const access = 'aa'.repeat(32);
+    const refresh = 'bb'.repeat(32);
+    const expires = Date.now() + 90000;
+    const update = database().prepare('UPDATE sessions SET access_digest=?, digest=?, expires=?');
+    for (const invalid of ['a'.repeat(63), 'x'.repeat(64), 'b'.repeat(65)]) {
+        update.run(digest(access), digest(invalid), expires);
+        expect(rotate(access, invalid)).toBeUndefined();
+    }
+    update.run(digest(access), digest(refresh), expires);
+    jar.set(ACCESS, access);
+    expect(await getAccount()).toBeNull();
+    expect(rotate(access, 'cc'.repeat(32))).toBeUndefined();
+    const next = rotate(access, refresh);
+    expect.assert(next);
+    expect(next).toMatchObject({ expires, accessExpires: expires });
+    expect(rotate(undefined, refresh)).toBeUndefined();
+    jar.set(ACCESS, next.access);
+    expect((await getAccount())?.id).toBe(1);
+    expect(rotate(undefined, next.refresh)?.expires).toBe(expires);
+});
+
+test.each([undefined, 'a'.repeat(63), 'z'.repeat(64)])(
+    'invalid server secret prevents registration (%#)',
+    async (value) => {
+        vi.stubEnv('POSTFOLD_JWT_SECRET', value);
+        expect(() => issue(1)).toThrow('POSTFOLD_JWT_SECRET');
+        expect((await submit()).error).toBeTruthy();
+        expect(database().prepare('SELECT id FROM accounts').get()).toBeUndefined();
+    },
+);
+
+test('malformed JWT payloads fail closed and a valid refresh recovers a broken access', async () => {
+    await submit();
+    const refresh = jar.get(REFRESH);
+    expect.assert(refresh);
+    const [header, , signature] = refresh.split('.');
+    const malformed = [header, Buffer.from('{').toString('base64url'), signature].join('.');
+    jar.set(ACCESS, malformed);
+    expect(await getAccount()).toBeNull();
+    expect(rotate(undefined, malformed)).toBeUndefined();
+    const next = rotate(malformed, refresh);
+    expect.assert(next);
+    jar.set(ACCESS, next.access);
+    expect((await getAccount())?.id).toBe(1);
+    expect(rotate(undefined, refresh)).toBeUndefined();
 });
