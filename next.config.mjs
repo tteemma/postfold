@@ -1,5 +1,5 @@
 export default {
-  output: "standalone",
-  devIndicators: false,
-  experimental: { staleTimes: { dynamic: 60 } },
+    output: 'standalone',
+    devIndicators: false,
+    experimental: { staleTimes: { dynamic: 60 } },
 };

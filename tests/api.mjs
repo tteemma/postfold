@@ -1,86 +1,70 @@
-import { createServer } from "node:http";
+import { createServer } from 'node:http';
 const posts = Array.from({ length: 25 }, (_, i) => ({
-  id: i + 1,
-  userId: 1,
-  title: "Post title " + (i + 1),
-  body: "quia et suscipit",
+    id: i + 1,
+    userId: 1,
+    title: 'Post title ' + (i + 1),
+    body: 'quia et suscipit',
 }));
 const comments = Array.from({ length: 5 }, (_, i) => ({
-  id: i + 1,
-  name: "Author",
-  email: "author@example.org",
-  body: "Comment " + i,
+    id: i + 1,
+    name: 'Author',
+    email: 'author@example.org',
+    body: 'Comment ' + i,
 }));
 let disconnect = true;
 let unavailable = true;
 const slowComments = Promise.withResolvers();
 createServer(async (req, res) => {
-  const url = new URL(req.url, "http://localhost");
-  const pathname = url.pathname.replace(/^\/run-\d+\//, "/");
-  const { searchParams } = url;
-  if (/^\/fixtures\/covers\/\d+\.webp$/.test(pathname)) {
-    res.setHeader("Content-Type", "image/webp");
-    return res.end(
-      Buffer.from(
-        "UklGRioAAABXRUJQVlA4IB4AAABwAQCdASoEAAMAAUAmJZwCdAFAAAD+89ra4GRZAAA=",
-        "base64",
-      ),
-    );
-  }
-  res.setHeader("Content-Type", "application/json");
-  if (pathname === "/posts") {
-    if (!searchParams.has("_limit")) return res.end(JSON.stringify(posts));
-    const offset = Number(searchParams.get("_start"));
-    return res.end(
-      JSON.stringify(
-        posts.slice(offset, offset + Number(searchParams.get("_limit"))),
-      ),
-    );
-  }
-  if (pathname === "/posts/2") {
-    if (disconnect) {
-      disconnect = false;
-      return req.socket.destroy();
+    const url = new URL(req.url, 'http://localhost');
+    const pathname = url.pathname.replace(/^\/run-\d+\//, '/');
+    const { searchParams } = url;
+    if (/^\/fixtures\/covers\/\d+\.webp$/.test(pathname)) {
+        res.setHeader('Content-Type', 'image/webp');
+        return res.end(Buffer.from('UklGRioAAABXRUJQVlA4IB4AAABwAQCdASoEAAMAAUAmJZwCdAFAAAD+89ra4GRZAAA=', 'base64'));
     }
-    return res.end(JSON.stringify(posts[1]));
-  }
-  const match = /^\/posts\/([1-9]\d*)$/.exec(pathname);
-  if (match && posts[Number(match[1]) - 1])
-    return res.end(JSON.stringify(posts[Number(match[1]) - 1]));
-  if (pathname === "/release-comments") {
-    slowComments.resolve();
-    return res.end("{}");
-  }
-  if (pathname === "/posts/7/comments") {
-    await slowComments.promise;
-    return res.end(JSON.stringify(comments));
-  }
-  if (pathname === "/posts/3/comments") {
-    if (unavailable) {
-      unavailable = false;
-      res.writeHead(503);
-      return res.end();
+    res.setHeader('Content-Type', 'application/json');
+    if (pathname === '/posts') {
+        if (!searchParams.has('_limit')) return res.end(JSON.stringify(posts));
+        const offset = Number(searchParams.get('_start'));
+        return res.end(JSON.stringify(posts.slice(offset, offset + Number(searchParams.get('_limit')))));
     }
-    return res.end("[]");
-  }
-  if (/^\/posts\/[14568]\/comments$/.test(pathname)) {
-    if (req.method === "GET") return res.end(JSON.stringify(comments));
-    let raw = "";
-    for await (const chunk of req) raw += chunk;
-    const data = JSON.parse(raw);
-    if (
-      req.method === "POST" &&
-      data.name &&
-      data.email &&
-      data.body &&
-      data.body !== "fail"
-    ) {
-      res.writeHead(201);
-      return res.end(JSON.stringify({ ...data, id: 501 }));
+    if (pathname === '/posts/2') {
+        if (disconnect) {
+            disconnect = false;
+            return req.socket.destroy();
+        }
+        return res.end(JSON.stringify(posts[1]));
     }
-    res.writeHead(500);
-    return res.end();
-  }
-  res.writeHead(404);
-  res.end("{}");
-}).listen(3217, "127.0.0.1");
+    const match = /^\/posts\/([1-9]\d*)$/.exec(pathname);
+    if (match && posts[Number(match[1]) - 1]) return res.end(JSON.stringify(posts[Number(match[1]) - 1]));
+    if (pathname === '/release-comments') {
+        slowComments.resolve();
+        return res.end('{}');
+    }
+    if (pathname === '/posts/7/comments') {
+        await slowComments.promise;
+        return res.end(JSON.stringify(comments));
+    }
+    if (pathname === '/posts/3/comments') {
+        if (unavailable) {
+            unavailable = false;
+            res.writeHead(503);
+            return res.end();
+        }
+        return res.end('[]');
+    }
+    if (/^\/posts\/[14568]\/comments$/.test(pathname)) {
+        if (req.method === 'GET') return res.end(JSON.stringify(comments));
+        let raw = '';
+        for await (const chunk of req) raw += chunk;
+        const data = JSON.parse(raw);
+        if (req.method === 'POST' && data.name && data.email && data.body && data.body !== 'fail') {
+            res.writeHead(201);
+            return res.end(JSON.stringify({ ...data, id: 501 }));
+        }
+        res.writeHead(500);
+        return res.end();
+    }
+    res.writeHead(404);
+    res.end('{}');
+}).listen(3217, '127.0.0.1');

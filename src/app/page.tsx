@@ -1,6 +1,6 @@
-import { isSaved } from "@/frontend/shared/lib/routes";
-import { FeedPage } from "@/frontend/pages/feed";
+import { isSaved } from '@/frontend/shared/lib/routes';
+import { FeedPage } from '@/frontend/pages/feed';
 
-export default async function Home({ searchParams }: PageProps<"/">) {
-  return <FeedPage saved={isSaved((await searchParams).saved)} />;
+export default async function Home({ searchParams }: PageProps<'/'>) {
+    return <FeedPage saved={isSaved((await searchParams).saved)} />;
 }

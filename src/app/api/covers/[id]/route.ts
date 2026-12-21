@@ -1,24 +1,21 @@
-import { readCover } from "@/server/covers";
+import { readCover } from '@/server/covers';
 
-export async function GET(
-  _request: Request,
-  context: RouteContext<"/api/covers/[id]">,
-) {
-  const { id } = await context.params;
-  const result =
-    /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id))
-      ? await readCover(Number(id))
-      : ({ status: 404 } as const);
-  if (result.status !== 200)
-    return new Response(null, {
-      status: result.status,
-      headers: { "Cache-Control": "no-store" },
+export async function GET(_request: Request, context: RouteContext<'/api/covers/[id]'>) {
+    const { id } = await context.params;
+    const result =
+        /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id))
+            ? await readCover(Number(id))
+            : ({ status: 404 } as const);
+    if (result.status !== 200)
+        return new Response(null, {
+            status: result.status,
+            headers: { 'Cache-Control': 'no-store' },
+        });
+    return new Response(result.body, {
+        headers: {
+            'Content-Type': 'image/webp',
+            'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+            'X-Content-Type-Options': 'nosniff',
+        },
     });
-  return new Response(result.body, {
-    headers: {
-      "Content-Type": "image/webp",
-      "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
 }

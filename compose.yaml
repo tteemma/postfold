@@ -1,39 +1,39 @@
 x-storage-env: &storage
-  AWS_ACCESS_KEY_ID: postfold
-  AWS_SECRET_ACCESS_KEY: ${POSTFOLD_S3_SECRET:?Set POSTFOLD_S3_SECRET in .env}
-  AWS_REGION: us-east-1
-  S3_BUCKET: postfold-covers
-  S3_ENDPOINT: http://storage:8333
+    AWS_ACCESS_KEY_ID: postfold
+    AWS_SECRET_ACCESS_KEY: ${POSTFOLD_S3_SECRET:?Set POSTFOLD_S3_SECRET in .env}
+    AWS_REGION: us-east-1
+    S3_BUCKET: postfold-covers
+    S3_ENDPOINT: http://storage:8333
 
 services:
-  storage:
-    image: chrislusf/seaweedfs@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
-    environment: *storage
-    volumes:
-      - covers:/data
-    networks: [media]
-  seed:
-    build:
-      context: .
-      target: seed
-    environment: *storage
-    depends_on: [storage]
-    networks: [media, default]
-  web:
-    build: .
-    environment: *storage
-    depends_on:
-      seed:
-        condition: service_completed_successfully
-    networks: [media, default]
-    volumes:
-      - accounts:/app/.data
-    ports:
-      - "127.0.0.1:${POSTFOLD_PORT:-3000}:3000"
+    storage:
+        image: chrislusf/seaweedfs@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+        environment: *storage
+        volumes:
+            - covers:/data
+        networks: [media]
+    seed:
+        build:
+            context: .
+            target: seed
+        environment: *storage
+        depends_on: [storage]
+        networks: [media, default]
+    web:
+        build: .
+        environment: *storage
+        depends_on:
+            seed:
+                condition: service_completed_successfully
+        networks: [media, default]
+        volumes:
+            - accounts:/app/.data
+        ports:
+            - '127.0.0.1:${POSTFOLD_PORT:-3000}:3000'
 
 volumes:
-  covers:
-  accounts:
+    covers:
+    accounts:
 networks:
-  media:
-    internal: true
+    media:
+        internal: true
