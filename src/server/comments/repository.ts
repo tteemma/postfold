@@ -10,7 +10,6 @@ export async function createComment(
   postId: number,
   data: Omit<CommentData, "id">,
 ): Promise<CommentData> {
-  // JSONPlaceholder simulates insertion and reuses an ID across submissions.
   const { id } = await postJson(
     `/posts/${postId}/comments`,
     data,

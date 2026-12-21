@@ -2,7 +2,8 @@
 
 import styled from "@emotion/styled";
 import { useState } from "react";
-import { ChevronDown, ThumbsUp, UserRound } from "lucide-react";
+import { ChevronDown, ThumbsUp } from "lucide-react";
+import { Avatar, useAccount } from "@/frontend/entities/account";
 import { Comment } from "@/frontend/entities/comment";
 import { PublishCommentForm } from "@/frontend/features/publish-comment";
 import { Button } from "@/frontend/shared/ui";
@@ -18,14 +19,25 @@ import {
 } from "../model/threads";
 import { CommentControls } from "./CommentControls";
 
-type Props = { id: number; comments: CommentData[]; compact?: boolean };
+type Props = {
+  id: number;
+  comments: readonly CommentData[];
+  compact?: boolean;
+};
 
-export function Discussion({ id, comments, compact }: Props) {
+export function Discussion(props: Props) {
+  const { account } = useAccount();
+  return <DiscussionContent key={account?.id ?? "guest"} {...props} />;
+}
+
+function DiscussionContent({ id, comments, compact }: Props) {
+  const { account } = useAccount();
   const { activity, update } = useActivity(id);
+  const [published, setPublished] = useState<CommentData>();
   const [sort, setSort] = useState<Sort>("top");
   const [filters, setFilters] = useState<Filters>({});
-  const [composing, setComposing] = useState(!compact);
-  const threads = threadsFor(comments, activity);
+
+  const threads = threadsFor(comments, activity, account);
   const visible = new Set(threads.filter((thread) => matches(thread, filters)));
   const count = threads.reduce(
     (sum, thread) => sum + 1 + thread.replies.length,
@@ -34,6 +46,7 @@ export function Discussion({ id, comments, compact }: Props) {
 
   function publish(comment: CommentData) {
     update((prev) => ({ ...prev, added: [...prev.added, comment] }));
+    setPublished(comment);
     setFilters({});
     setSort("newest");
   }
@@ -42,10 +55,14 @@ export function Discussion({ id, comments, compact }: Props) {
     <>
       <CommentControls
         count={count}
+        linkTo={compact ? id : undefined}
         sort={sort}
         filters={filters}
         onSort={setSort}
-        onFilter={setFilters}
+        onFilter={(next) => {
+          setPublished(undefined);
+          setFilters(next);
+        }}
         subscribers={comments.some(
           (comment) => comment.subscribers !== undefined,
         )}
@@ -62,32 +79,18 @@ export function Discussion({ id, comments, compact }: Props) {
           </Button>
         </Summary>
       )}
-      {composing ? (
-        <PublishCommentForm
-          postId={id}
-          onPublished={publish}
-          onCancel={compact ? () => setComposing(false) : undefined}
-        />
-      ) : (
-        <Start variant="plain" onClick={() => setComposing(true)}>
-          <UserRound size={21} />
-          <span>Add a comment…</span>
-        </Start>
-      )}
+      <PublishCommentForm postId={id} onPublished={publish} />
       {sortedThreads(threads, sort).map((thread) => (
         <CommentThread
           key={thread.key}
           id={id}
           thread={thread}
+          published={published}
+          onToggleReplies={() => setPublished(undefined)}
           hidden={!visible.has(thread)}
           onReply={(comment) => {
-            update((prev) => ({
-              ...prev,
-              replies: {
-                ...prev.replies,
-                [thread.key]: [...(prev.replies[thread.key] ?? []), comment],
-              },
-            }));
+            setPublished(comment);
+            update((prev) => ({ ...prev, added: [...prev.added, comment] }));
             if (filters.replies === "without") setFilters({});
           }}
           onLike={() =>
@@ -105,23 +108,33 @@ export function Discussion({ id, comments, compact }: Props) {
 function CommentThread({
   id,
   thread,
+  published,
+  onToggleReplies,
   hidden,
   onLike,
   onReply,
 }: {
   id: number;
   thread: Thread;
+  published?: CommentData;
+  onToggleReplies: () => void;
   hidden: boolean;
   onLike: () => void;
   onReply: (comment: CommentData) => void;
 }) {
+  const { account, openAuth } = useAccount();
   const [replying, setReplying] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  // Keep the uncontrolled reply form mounted if a filter temporarily hides it.
   if (hidden && !replying) return null;
   const { comment, liked, replies } = thread;
   return (
-    <Comment comment={comment} hidden={hidden}>
+    <Comment
+      photo={comment.author ? <Avatar account={comment.author} /> : undefined}
+      mine={thread.mine}
+      comment={comment}
+      hidden={hidden}
+      fresh={!!comment.author && published?.id === comment.id}
+    >
       <Responses>
         <div>
           <Button
@@ -134,7 +147,10 @@ function CommentThread({
             {liked && 1}
           </Button>
           {!replying && (
-            <Button variant="plain" onClick={() => setReplying(true)}>
+            <Button
+              variant="plain"
+              onClick={() => (account ? setReplying(true) : openAuth())}
+            >
               Reply
             </Button>
           )}
@@ -142,7 +158,10 @@ function CommentThread({
             <Button
               variant="plain"
               aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}
+              onClick={() => {
+                onToggleReplies();
+                setExpanded(!expanded);
+              }}
             >
               <ChevronDown size={16} />
               {replies.length} {replies.length === 1 ? "reply" : "replies"}
@@ -152,7 +171,7 @@ function CommentThread({
         {replying && (
           <PublishCommentForm
             postId={id}
-            reply
+            parentKey={thread.key}
             onCancel={() => setReplying(false)}
             onPublished={(value) => {
               onReply(value);
@@ -162,20 +181,31 @@ function CommentThread({
           />
         )}
         {expanded &&
-          replies.map((reply, i) => <Comment key={i} comment={reply} />)}
+          replies.map((reply) => (
+            <Comment
+              mine={!!account && reply.author?.id === account.id}
+              photo={
+                reply.author ? <Avatar account={reply.author} /> : undefined
+              }
+              key={reply.id}
+              comment={reply}
+              fresh={published?.id === reply.id}
+            />
+          ))}
       </Responses>
     </Comment>
   );
 }
 
 const Responses = styled.div`
-  margin: 8px 0 0 60px;
-  > div:first-child {
+  margin: 4px 0 0 54px;
+  > div:first-of-type {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
   }
-  > div:first-child button {
+  > div:first-of-type button {
     font-weight: 600;
     gap: 6px;
     font-size: 14px;
@@ -183,11 +213,16 @@ const Responses = styled.div`
     min-height: 36px;
     border-radius: 10px;
   }
-  > div:first-child button:hover {
+  > div:first-of-type button:hover {
     background: var(--wash);
   }
   button[aria-pressed="true"] svg {
     color: var(--accent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button[aria-expanded] svg {
+      transition: transform var(--fast) var(--ease-out);
+    }
   }
   button[aria-expanded="true"] svg {
     transform: rotate(180deg);
@@ -199,31 +234,14 @@ const Responses = styled.div`
     margin-top: 10px;
   }
   @media (max-width: 700px) {
-    margin-left: 0;
-    section {
-      margin-left: 20px;
+    margin-left: 48px;
+    form {
+      margin-left: -48px;
+      width: calc(100% + 48px);
     }
-  }
-`;
-const Start = styled(Button)`
-  width: 100%;
-  gap: 16px;
-  font-size: 15px;
-  text-align: left;
-  color: var(--muted);
-  svg {
-    box-sizing: content-box;
-    padding: 10px;
-    background: var(--wash);
-    border-radius: 50%;
-  }
-  span {
-    flex: 1;
-    border-bottom: 1px solid var(--field-border);
-    padding: 8px 0;
-  }
-  &:hover {
-    color: var(--ink);
+    section {
+      margin-left: -12px;
+    }
   }
 `;
 const Summary = styled.div`

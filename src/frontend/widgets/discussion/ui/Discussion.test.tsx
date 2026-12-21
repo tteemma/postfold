@@ -1,10 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
+import { AccountContext } from "@/frontend/entities/account";
 import { publish } from "@/server/comments/actions";
-import type { CommentData } from "@/shared/contracts";
+
 import { DiscussionProvider } from "../model/activity";
 import { Discussion } from "./Discussion";
+import { DiscussionSkeleton } from "./DiscussionSkeleton";
 
 vi.mock("@/server/comments/actions", () => ({ publish: vi.fn() }));
 
@@ -18,60 +20,105 @@ const draft = { name: "Bob", email: "bob@example.org", body: "New comment" };
 
 beforeEach(() => {
   vi.mocked(publish).mockReset();
+  openAuth.mockReset();
+});
+
+test("loading discussion presents one status and no inactive controls", () => {
+  render(<DiscussionSkeleton />);
+  expect(
+    screen.getByRole("status", { name: "Loading comments" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+const account = { id: 23, name: draft.name };
+const openAuth = vi.fn();
+
+test("guests can open the discussion and are prompted to sign in for comments and replies", async () => {
+  const user = userEvent.setup();
+  render(
+    <AccountContext value={{ account: null, openAuth, openProfile: vi.fn() }}>
+      <DiscussionProvider>
+        <Discussion id={9} comments={[previous]} compact />
+      </DiscussionProvider>
+    </AccountContext>,
+  );
+  expect(screen.getByRole("link", { name: "1 comment" })).toHaveAttribute(
+    "href",
+    "/post-9-comments",
+  );
+  await user.click(screen.getByRole("button", { name: "Add a comment…" }));
+  await user.click(screen.getByRole("button", { name: "Reply" }));
+  expect(openAuth).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(publish).not.toHaveBeenCalled();
 });
 
 async function compose() {
   const user = userEvent.setup();
   render(
-    <DiscussionProvider>
-      <Discussion id={9} comments={[previous]} />
-    </DiscussionProvider>,
+    <AccountContext value={{ account, openAuth, openProfile: vi.fn() }}>
+      <DiscussionProvider>
+        <Discussion id={9} comments={[previous]} />
+      </DiscussionProvider>
+    </AccountContext>,
   );
-  const name = screen.getByLabelText("Name");
-  const email = screen.getByLabelText("Email");
-  const body = screen.getByLabelText("Comment");
+  const body = screen.getByRole("textbox", { name: "Comment" });
+  expect(screen.getAllByRole("textbox")).toHaveLength(1);
+  await user.click(body);
   const submit = screen.getByRole("button", { name: "Post comment" });
-  await user.type(name, draft.name);
-  await user.type(email, draft.email);
+  expect(submit).toBeDisabled();
   await user.type(body, draft.body);
-  return { user, name, email, body, submit };
+  return { user, body, submit };
 }
 
 test("sends the draft once and waits for confirmation before showing it", async () => {
-  const request = Promise.withResolvers<CommentData>();
+  const request = Promise.withResolvers<Awaited<ReturnType<typeof publish>>>();
   vi.mocked(publish).mockReturnValueOnce(request.promise);
-  const { user, name, email, body, submit } = await compose();
+  const { user, body, submit } = await compose();
   await user.click(submit);
 
   expect(submit).toBeDisabled();
+  expect(submit).toHaveAttribute("aria-busy", "true");
+  expect(body).toHaveValue(draft.body);
   expect(body).toBeDisabled();
-  expect(screen.queryByText(draft.body)).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(draft.body, { selector: "p" }),
+  ).not.toBeInTheDocument();
   expect(screen.getByRole("heading")).toHaveTextContent("1 comment");
   await user.click(submit);
   expect(publish).toHaveBeenCalledTimes(1);
   const [postId, fields] = vi.mocked(publish).mock.calls[0];
   expect(postId).toBe(9);
-  expect(Object.fromEntries(fields)).toEqual(draft);
+  expect(Object.fromEntries(fields)).toEqual({
+    accountId: "23",
+    body: draft.body,
+  });
 
-  request.resolve({ id: 501, ...draft });
+  request.resolve({
+    status: "ok",
+    comment: { id: 501, author: account, ...draft },
+  });
   await screen.findByText("Comment posted.");
   expect(screen.getByRole("heading")).toHaveTextContent("2 comments");
   expect(screen.getByText(draft.body)).toAppearBefore(
     screen.getByText(previous.body),
   );
-  for (const field of [name, email, body]) expect(field).toHaveValue("");
-  expect(submit).toBeEnabled();
+  expect(body).toHaveValue("");
+  expect(submit).not.toBeInTheDocument();
 });
 
 test("keeps the draft after a failed action and permits retry", async () => {
   vi.mocked(publish)
     .mockRejectedValueOnce(new Error("Offline"))
-    .mockResolvedValueOnce({ id: 501, ...draft });
-  const { user, name, email, body, submit } = await compose();
+    .mockResolvedValueOnce({
+      status: "ok",
+      comment: { id: 501, author: account, ...draft },
+    });
+  const { user, body, submit } = await compose();
   await user.click(submit);
   expect(screen.getByRole("status")).toHaveTextContent("Could not post");
-  expect(name).toHaveValue(draft.name);
-  expect(email).toHaveValue(draft.email);
   expect(body).toHaveValue(draft.body);
   expect(screen.getByRole("heading")).toHaveTextContent("1 comment");
 
@@ -84,9 +131,11 @@ test("sorts and filters the displayed comments while keeping the total and draft
   const user = userEvent.setup();
   const second = { ...previous, id: 13, name: "Vera", body: "Where are you?" };
   render(
-    <DiscussionProvider>
-      <Discussion id={9} comments={[previous, second]} />
-    </DiscussionProvider>,
+    <AccountContext value={{ account, openAuth, openProfile: vi.fn() }}>
+      <DiscussionProvider>
+        <Discussion id={9} comments={[previous, second]} />
+      </DiscussionProvider>
+    </AccountContext>,
   );
   const click = (name: string) =>
     user.click(screen.getByRole("button", { name }));
@@ -126,18 +175,18 @@ test("sorts and filters the displayed comments while keeping the total and draft
 
 test("filtering keeps a reply draft and a pending reply cannot be cancelled", async () => {
   const user = userEvent.setup();
-  const request = Promise.withResolvers<CommentData>();
+  const request = Promise.withResolvers<Awaited<ReturnType<typeof publish>>>();
   vi.mocked(publish).mockReturnValueOnce(request.promise);
   render(
-    <DiscussionProvider>
-      <Discussion id={9} compact comments={[previous]} />
-    </DiscussionProvider>,
+    <AccountContext value={{ account, openAuth, openProfile: vi.fn() }}>
+      <DiscussionProvider>
+        <Discussion id={9} compact comments={[previous]} />
+      </DiscussionProvider>
+    </AccountContext>,
   );
   const click = (name: string) =>
     user.click(screen.getByRole("button", { name }));
   await click("Reply");
-  await user.type(screen.getByLabelText("Name"), draft.name);
-  await user.type(screen.getByLabelText("Email"), draft.email);
   await user.type(screen.getByLabelText("Reply"), draft.body);
   await click("All comments");
   await click("With replies");
@@ -145,8 +194,47 @@ test("filtering keeps a reply draft and a pending reply cannot be cancelled", as
   await click("Clear filters");
   expect(screen.getByLabelText("Reply")).toHaveValue(draft.body);
   await click("Post reply");
+  expect(
+    screen.getByRole("status", { name: "Posting reply" }),
+  ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
-  request.resolve({ ...draft, id: 501 });
-  expect(await screen.findByText(draft.body)).toBeVisible();
+  request.resolve({
+    status: "ok",
+    comment: { ...draft, id: 501, author: account, parentKey: "remote-12" },
+  });
+  expect(await screen.findByText(draft.body, { selector: "p" })).toBeVisible();
   expect(screen.getByRole("heading")).toHaveTextContent("2 comments");
+});
+
+test("expired sessions trigger authentication without losing a draft", async () => {
+  vi.mocked(publish).mockResolvedValueOnce({ status: "unauthorized" });
+  const { user, body, submit } = await compose();
+  await user.click(submit);
+  expect(openAuth).toHaveBeenCalledOnce();
+  expect(body).toHaveValue(draft.body);
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(body).toHaveValue("");
+});
+
+test("switching accounts hides personal activity and clears unsent drafts", async () => {
+  const user = userEvent.setup();
+  const view = (id: number) => (
+    <AccountContext
+      value={{ account: { id, name: "User" }, openAuth, openProfile: vi.fn() }}
+    >
+      <DiscussionProvider>
+        <Discussion id={9} comments={[previous]} />
+      </DiscussionProvider>
+    </AccountContext>
+  );
+  const { rerender } = render(view(1));
+  const like = () =>
+    screen.getByRole("button", { name: "Like comment by Alice" });
+  await user.click(like());
+  await user.type(screen.getByLabelText("Comment"), "Private");
+  rerender(view(2));
+  expect(like()).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByLabelText("Comment")).toHaveValue("");
+  rerender(view(1));
+  expect(like()).toHaveAttribute("aria-pressed", "true");
 });

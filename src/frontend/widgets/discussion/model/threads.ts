@@ -1,4 +1,4 @@
-import type { CommentData } from "@/shared/contracts";
+import type { Account, CommentData } from "@/shared/contracts";
 
 export type Sort = "top" | "newest";
 export type Filters = {
@@ -14,7 +14,6 @@ export type Filters = {
 export type Activity = {
   added: CommentData[];
   liked: Record<string, boolean>;
-  replies: Record<string, CommentData[]>;
 };
 export type Thread = {
   key: string;
@@ -25,28 +24,42 @@ export type Thread = {
 };
 
 export function threadsFor(
-  comments: CommentData[],
+  comments: readonly CommentData[],
   activity: Activity,
+  viewer?: Account | null,
 ): Thread[] {
-  function thread(comment: CommentData, key: string, mine: boolean) {
+  const local = new Map<number, CommentData>();
+  const remote: CommentData[] = [];
+  for (const comment of activity.added) local.set(comment.id, comment);
+  for (const comment of comments) {
+    if (comment.author) local.set(comment.id, comment);
+    else remote.push(comment);
+  }
+  const replies = new Map<string, CommentData[]>();
+  const roots: CommentData[] = [];
+  for (const entry of [...local.values()].sort((a, b) => a.id - b.id)) {
+    const comment =
+      viewer && entry.author?.id === viewer.id && entry.author !== viewer
+        ? { ...entry, name: viewer.name, author: viewer }
+        : entry;
+    if (!comment.parentKey) roots.push(comment);
+    else {
+      const children = replies.get(comment.parentKey) ?? [];
+      children.push(comment);
+      replies.set(comment.parentKey, children);
+    }
+  }
+  roots.reverse();
+  return [...roots, ...remote].map((comment) => {
+    const key = (comment.author ? "local-" : "remote-") + comment.id;
     return {
       key,
       comment,
-      mine,
+      mine: !!viewer && comment.author?.id === viewer.id,
       liked: !!activity.liked[key],
-      replies: activity.replies[key] ?? [],
+      replies: replies.get(key) ?? [],
     };
-  }
-  // The mock POST endpoint reuses IDs. Local sequence numbers stay stable
-  // across reordering, filtering and subsequent submissions.
-  return [
-    ...activity.added
-      .map((comment, i) => thread(comment, "local-" + i, true))
-      .reverse(),
-    ...comments.map((comment) =>
-      thread(comment, "remote-" + comment.id, false),
-    ),
-  ];
+  });
 }
 
 const insults = new Set([
@@ -111,10 +124,10 @@ export function matches(thread: Thread, filters: Filters) {
 export function sortedThreads(threads: Thread[], sort: Sort) {
   const score = (thread: Thread) =>
     Number(thread.liked) + thread.replies.length;
-  // Stable ties retain API order. The API provides sequential IDs but no dates.
   return [...threads].sort((a, b) => {
     if (sort === "top") return score(b) - score(a);
-    if (a.mine || b.mine) return Number(b.mine) - Number(a.mine);
+    if (!!a.comment.author !== !!b.comment.author)
+      return a.comment.author ? -1 : 1;
     return b.comment.id - a.comment.id;
   });
 }

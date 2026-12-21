@@ -20,23 +20,30 @@ const original = [
   { ...base, id: 3, body: "Идиот!", name: "Bob" },
   { ...base, id: 2, body: "Hello world", subscribers: 0 },
 ];
+const author = { id: 7, name: "Ana" };
 const recent = [
-  { ...base, id: 501, body: "First" },
-  { ...base, id: 501, body: "Second?" },
+  { ...base, id: 1, author, body: "First" },
+  { ...base, id: 2, author, body: "Second?" },
 ];
-const threads = threadsFor(original, {
-  added: recent,
-  liked: { "remote-2": true },
-  replies: { "remote-3": recent },
-});
+const threads = threadsFor(
+  original,
+  {
+    added: [
+      ...recent,
+      ...recent.map((c, i) => ({ ...c, id: 3 + i, parentKey: "remote-3" })),
+    ],
+    liked: { "remote-2": true },
+  },
+  author,
+);
 
-test("top counts likes and replies, newest uses submission order even with reused IDs", () => {
+test("top counts likes and replies, newest uses submission order across both sources", () => {
   const keys = threads.map((t) => t.key);
   expect(visibleThreads(threads, "top", {}).map((t) => t.key)).toEqual([
     "remote-3",
     "remote-2",
+    "local-2",
     "local-1",
-    "local-0",
     "remote-1",
   ]);
   expect(

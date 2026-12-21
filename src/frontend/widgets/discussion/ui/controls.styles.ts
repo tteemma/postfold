@@ -6,6 +6,17 @@ export const Bar = styled.div`
   align-items: center;
   gap: 10px;
   margin: 26px 0 18px;
+  h2 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  h2 span {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pf-enter var(--fast) var(--ease-out);
+    }
+  }
   h2 {
     font-size: 23px;
     letter-spacing: -0.035em;
@@ -35,7 +46,7 @@ export const Trigger = styled(Button)`
   max-width: 100%;
   padding: 0 12px;
   min-height: 40px;
-  font-size: 15px;
+  font-size: var(--label);
   font-weight: 600;
   border-radius: 10px;
   &[data-filter],
@@ -44,6 +55,11 @@ export const Trigger = styled(Button)`
   }
   &[aria-expanded="true"] {
     box-shadow: inset 0 0 0 1px var(--field-border);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-filter] svg:last-child {
+      transition: transform var(--fast) var(--ease-out);
+    }
   }
   &[aria-expanded="true"] svg:last-child {
     transform: rotate(180deg);
@@ -63,6 +79,9 @@ export const Trigger = styled(Button)`
   }
 `;
 export const Menu = styled.div`
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pf-enter var(--fast) var(--ease-out);
+  }
   position: absolute;
   z-index: 3;
   top: calc(100% + 6px);
@@ -81,9 +100,9 @@ export const Menu = styled.div`
     gap: 8px;
     width: 100%;
     padding: 10px 12px;
-    min-height: 42px;
+    min-height: var(--control-size);
     text-align: left;
-    font-size: 15px;
+    font-size: var(--label);
     border-radius: 9px;
     &:hover {
       background: var(--wash);
@@ -111,6 +130,9 @@ export const Menu = styled.div`
   }
 `;
 export const Panel = styled.form`
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pf-enter var(--fast) var(--ease-out);
+  }
   display: grid;
   gap: 14px;
   background: var(--wash);
@@ -119,7 +141,7 @@ export const Panel = styled.form`
   margin-bottom: 18px;
   label,
   button {
-    font-size: 15px;
+    font-size: var(--label);
     font-weight: 550;
   }
   div,

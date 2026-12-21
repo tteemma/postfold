@@ -6,7 +6,8 @@ import {
   Funnel,
   X,
 } from "lucide-react";
-import { Button, TextField } from "@/frontend/shared/ui";
+import { commentsUrl } from "@/frontend/shared/lib/routes";
+import { NavigationLink, Button, TextField } from "@/frontend/shared/ui";
 import type { Filters, Sort } from "../model/threads";
 import { Bar, Menu, Panel, Popup, Trigger } from "./controls.styles";
 
@@ -30,6 +31,7 @@ const fields = [
 type Editor = (typeof fields)[number][0] | "subscribers" | "multiple";
 type Props = {
   count: number;
+  linkTo?: number;
   sort: Sort;
   filters: Filters;
   subscribers: boolean;
@@ -51,6 +53,7 @@ function selectedLabel(filters: Filters) {
 
 export function CommentControls({
   count,
+  linkTo,
   sort,
   filters,
   subscribers,
@@ -64,6 +67,11 @@ export function CommentControls({
   const sortButton = useRef<HTMLButtonElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
   const label = selectedLabel(filters);
+  const title = (
+    <>
+      <span key={count}>{count}</span> {count === 1 ? "comment" : "comments"}
+    </>
+  );
   useEffect(() => {
     if (!menu) return;
     popup.current?.scrollIntoView?.({ block: "nearest" });
@@ -121,7 +129,11 @@ export function CommentControls({
         }}
       >
         <h2 aria-live="polite">
-          {count} {count === 1 ? "comment" : "comments"}
+          {linkTo ? (
+            <NavigationLink href={commentsUrl(linkTo)}>{title}</NavigationLink>
+          ) : (
+            title
+          )}
         </h2>
         <Popup>
           <Trigger
