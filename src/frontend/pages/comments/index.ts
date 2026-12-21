@@ -1,1 +1,1 @@
-export { CommentsPage } from "./ui/CommentsPage";
+export { CommentsPage } from './ui/CommentsPage';

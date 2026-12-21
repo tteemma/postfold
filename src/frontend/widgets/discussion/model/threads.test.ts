@@ -1,95 +1,83 @@
-import { test, expect } from "vitest";
-import {
-  threadsFor,
-  sortedThreads,
-  matches,
-  type Filters,
-  type Sort,
-  type Thread,
-} from "./threads";
+import { test, expect } from 'vitest';
+import { threadsFor, sortedThreads, matches, type Filters, type Sort, type Thread } from './threads';
 
 function visibleThreads(threads: Thread[], sort: Sort, filters: Filters) {
-  return sortedThreads(threads, sort).filter((thread) =>
-    matches(thread, filters),
-  );
+    return sortedThreads(threads, sort).filter((thread) => matches(thread, filters));
 }
 
-const base = { name: "Ana", email: "ana@example.org", body: "Hello" };
+const base = { name: 'Ana', email: 'ana@example.org', body: 'Hello' };
 const original = [
-  { ...base, id: 1, body: "How\n are you?", subscribers: 45 },
-  { ...base, id: 3, body: "Идиот!", name: "Bob" },
-  { ...base, id: 2, body: "Hello world", subscribers: 0 },
+    { ...base, id: 1, body: 'How\n are you?', subscribers: 45 },
+    { ...base, id: 3, body: 'Идиот!', name: 'Bob' },
+    { ...base, id: 2, body: 'Hello world', subscribers: 0 },
 ];
-const author = { id: 7, name: "Ana" };
+const author = { id: 7, name: 'Ana' };
 const recent = [
-  { ...base, id: 1, author, body: "First" },
-  { ...base, id: 2, author, body: "Second?" },
+    { ...base, id: 1, author, body: 'First' },
+    { ...base, id: 2, author, body: 'Second?' },
 ];
 const threads = threadsFor(
-  original,
-  {
-    added: [
-      ...recent,
-      ...recent.map((c, i) => ({ ...c, id: 3 + i, parentKey: "remote-3" })),
-    ],
-    liked: { "remote-2": true },
-  },
-  author,
+    original,
+    {
+        added: [...recent, ...recent.map((c, i) => ({ ...c, id: 3 + i, parentKey: 'remote-3' }))],
+        liked: { 'remote-2': true },
+    },
+    author,
 );
 
-test("top counts likes and replies, newest uses submission order across both sources", () => {
-  const keys = threads.map((t) => t.key);
-  expect(visibleThreads(threads, "top", {}).map((t) => t.key)).toEqual([
-    "remote-3",
-    "remote-2",
-    "local-2",
-    "local-1",
-    "remote-1",
-  ]);
-  expect(
-    visibleThreads(threads, "newest", {}).map((t) => t.comment.body),
-  ).toEqual(["Second?", "First", "Идиот!", "Hello world", "How\n are you?"]);
-  expect(threads.map((t) => t.key)).toEqual(keys);
+test('top counts likes and replies, newest uses submission order across both sources', () => {
+    const keys = threads.map((t) => t.key);
+    expect(visibleThreads(threads, 'top', {}).map((t) => t.key)).toEqual([
+        'remote-3',
+        'remote-2',
+        'local-2',
+        'local-1',
+        'remote-1',
+    ]);
+    expect(visibleThreads(threads, 'newest', {}).map((t) => t.comment.body)).toEqual([
+        'Second?',
+        'First',
+        'Идиот!',
+        'Hello world',
+        'How\n are you?',
+    ]);
+    expect(threads.map((t) => t.key)).toEqual(keys);
 });
 
-test("filters match whole words, normalized text, authors, replies and optional subscriber data", () => {
-  expect(
-    visibleThreads(threads, "top", {
-      offensive: true,
-      replies: "with",
-      author: "BOB",
-    }),
-  ).toEqual([threads[3]]);
-  expect(
-    visibleThreads(threads, "top", {
-      questions: true,
-      replies: "without",
-      phrase: "HOW are",
-      author: "ANA@",
-    }),
-  ).toEqual([threads[2]]);
-  expect(
-    visibleThreads(threads, "newest", {
-      mine: true,
-      exclude: " First, unrelated",
-    }),
-  ).toEqual([threads[0]]);
-  expect(visibleThreads(threads, "top", { subscribers: 1 })).toEqual([
-    threads[2],
-  ]);
-  expect(
-    visibleThreads(threads, "top", { questions: true, replies: "with" }),
-  ).toEqual([]);
-  expect(
-    visibleThreads(
-      [
-        {
-          ...threads[0],
-          comment: { ...recent[0], body: "idiomatic words, глупость" },
-        },
-      ],
-      "top",
-      { offensive: true },
-    ),
-  ).toEqual([]);
+test('filters match whole words, normalized text, authors, replies and optional subscriber data', () => {
+    expect(
+        visibleThreads(threads, 'top', {
+            offensive: true,
+            replies: 'with',
+            author: 'BOB',
+        }),
+    ).toEqual([threads[3]]);
+    expect(
+        visibleThreads(threads, 'top', {
+            questions: true,
+            replies: 'without',
+            phrase: 'HOW are',
+            author: 'ANA@',
+        }),
+    ).toEqual([threads[2]]);
+    expect(
+        visibleThreads(threads, 'newest', {
+            mine: true,
+            exclude: ' First, unrelated',
+        }),
+    ).toEqual([threads[0]]);
+    expect(visibleThreads(threads, 'top', { subscribers: 1 })).toEqual([threads[2]]);
+    expect(visibleThreads(threads, 'top', { questions: true, replies: 'with' })).toEqual([]);
+    expect(
+        visibleThreads(
+            [
+                {
+                    ...threads[0],
+                    comment: { ...recent[0], body: 'idiomatic words, глупость' },
+                },
+            ],
+            'top',
+            { offensive: true },
+        ),
+    ).toEqual([]);
 });
