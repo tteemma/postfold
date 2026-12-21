@@ -1,25 +1,25 @@
-"use client";
-import styled from "@emotion/styled";
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  MessagesSquare,
-} from "lucide-react";
-import { BookmarkButton } from "@/frontend/features/bookmark-post";
-import type { Post } from "@/shared/contracts";
-import { commentsUrl, postUrl } from "@/frontend/shared/lib/routes";
-import { ButtonLink, NavigationLink } from "@/frontend/shared/ui";
+'use client'
+import styled from '@emotion/styled'
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
+import { BookmarkButton } from '@/frontend/features/bookmark-post'
+import type { Post } from '@/shared/contracts'
+import { postUrl } from '@/frontend/shared/lib/routes'
+import { NavigationLink } from '@/frontend/shared/ui'
 
-type Neighbors = { previous: number | null; next: number | null };
+type Neighbors = { previous: number | null; next: number | null }
 
 export function PostNavigation({
   post,
   neighbors,
-}: {
-  post: Post;
-  neighbors?: Neighbors;
-}) {
+}:
+  | {
+      post?: never
+      neighbors: Neighbors
+    }
+  | {
+      post: Post
+      neighbors?: never
+    }) {
   return (
     <Row aria-label="Post navigation">
       {neighbors ? (
@@ -62,19 +62,7 @@ export function PostNavigation({
         </>
       )}
     </Row>
-  );
-}
-
-export function PostActions({ post }: { post: Post }) {
-  return (
-    <Actions>
-      <ButtonLink href={commentsUrl(post.id)}>
-        <MessagesSquare size={19} />
-        View comments
-      </ButtonLink>
-      <BookmarkButton post={post} labelled />
-    </Actions>
-  );
+  )
 }
 
 const Row = styled.nav`
@@ -109,22 +97,4 @@ const Row = styled.nav`
       gap: 3px;
     }
   }
-`;
-const Actions = styled.div`
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-  button[data-label] {
-    min-height: 46px;
-  }
-  @media (max-width: 420px) {
-    gap: 8px;
-    a,
-    button[data-label] {
-      padding: 0 14px;
-      font-size: 14px;
-      gap: 7px;
-    }
-  }
-`;
+`

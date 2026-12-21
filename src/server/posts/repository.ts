@@ -2,8 +2,6 @@ import "server-only";
 import { postSchema } from "@/shared/contracts";
 import { readJson } from "../shared/json-placeholder";
 
-// Share cold reads of public posts until the Next.js Data Cache is populated.
-// Never retain an error, a missing post or a second copy of the cached result.
 function sharePending<T>(read: (path: string) => Promise<T>) {
   const pending = new Map<string, Promise<T>>();
   return (path: string) => {
@@ -24,4 +22,8 @@ export function findPosts(offset: number, limit: number) {
 
 export function findPost(id: number) {
   return readPost(`/posts/${id}`);
+}
+
+export function findCatalog() {
+  return readPosts("/posts");
 }

@@ -1,28 +1,41 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { SourceError } from "../shared/json-placeholder";
 import type { PostPage } from "@/shared/contracts";
-import { findPost, findPosts } from "./repository";
+import { findCatalog, findPost, findPosts } from "./repository";
 
 const pageSize = 12;
+const fallbackLastId = 100;
 
 export async function pageOfPosts(offset: number): Promise<PostPage> {
-  // The extra row tells us whether another page exists without a count request.
-  const rows = (await findPosts(offset, pageSize + 1)) ?? notFound();
+  const rows = await findPosts(offset, pageSize + 1);
+  if (!rows) throw new SourceError("Posts endpoint missing");
   return { posts: rows.slice(0, pageSize), more: rows.length > pageSize };
 }
 
-export async function getPost(id: number) {
-  return (await findPost(id)) ?? notFound();
+export { findPost as getPost };
+
+export async function getReader(id: number) {
+  const [post, catalog] = await Promise.all([
+    findPost(id).catch(onSourceFailure),
+    findCatalog().catch(onSourceFailure),
+  ]);
+  if (post === null) return null;
+  const index = catalog?.findIndex((item) => item.id === id) ?? -1;
+  if (post === undefined && catalog && index < 0) return null;
+  const neighbors =
+    catalog && index >= 0
+      ? {
+          previous: catalog[index - 1]?.id ?? null,
+          next: catalog[index + 1]?.id ?? null,
+        }
+      : {
+          previous: id > 1 ? id - 1 : null,
+          next: id < fallbackLastId ? id + 1 : null,
+        };
+  return { post: post ?? catalog?.[index], neighbors };
 }
 
-// JSONPlaceholder numbers posts consecutively, starting at 1. Only link
-// to neighbours present in the returned window, including at either edge.
-export async function getPostNeighbors(id: number) {
-  const rows = await findPosts(Math.max(0, id - 2), 3).catch(() => null);
-  const index = rows?.findIndex((post) => post.id === id) ?? -1;
-  if (!rows || index < 0) return { previous: null, next: null };
-  return {
-    previous: rows[index - 1]?.id ?? null,
-    next: rows[index + 1]?.id ?? null,
-  };
+function onSourceFailure(error: unknown) {
+  if (!(error instanceof SourceError)) throw error;
+  return undefined;
 }

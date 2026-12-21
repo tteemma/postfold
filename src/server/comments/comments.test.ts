@@ -40,7 +40,7 @@ test("a dropped comments request retries once within the original budget", async
     .mockRejectedValueOnce(new TypeError("Network error"))
     .mockResolvedValueOnce(Response.json(comments));
   vi.stubGlobal("fetch", fetch);
-  expect(await getComments(9)).toEqual(comments);
+  expect(await getComments(9)).toEqual({ status: "ok", comments });
   expect(fetch).toHaveBeenCalledTimes(2);
   expect(fetch.mock.calls[1][1].signal.aborted).toBe(false);
 });
@@ -87,6 +87,23 @@ test("a failed write is not repeated", async () => {
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+test.each([404, 503])(
+  "discussion status %s differs from a valid empty list",
+  async (status) => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(null, { status }))
+        .mockResolvedValueOnce(Response.json([])),
+    );
+    expect(await getComments(1)).toEqual({
+      status: status === 404 ? "missing" : "unavailable",
+    });
+    expect(await getComments(1)).toEqual({ status: "ok", comments: [] });
+  },
+);
+
 test("guest and stale account forms cannot publish", async () => {
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
@@ -96,4 +113,28 @@ test("guest and stale account forms cannot publish", async () => {
   data.set("accountId", "8");
   expect(await publish(1, data)).toEqual({ status: "unauthorized" });
   expect(fetch).not.toHaveBeenCalled();
+});
+
+test("replies use the same post and a top-level parent, independent of API IDs", async () => {
+  const fetch = vi
+    .fn()
+    .mockImplementation(async () =>
+      Response.json({ id: 501 }, { status: 201 }),
+    );
+  vi.stubGlobal("fetch", fetch);
+  await publish(9, form());
+  const data = form();
+  data.set("parentKey", "local-1");
+  expect(await publish(10, data)).toEqual({ status: "invalid" });
+  expect((await publish(9, data)).status).toBe("ok");
+  data.set("parentKey", "local-2");
+  expect(await publish(9, data)).toEqual({ status: "invalid" });
+  expect(fetch).toHaveBeenCalledTimes(2);
+  fetch.mockResolvedValueOnce(Response.json([]));
+  const result = await getComments(9);
+  expect(result).toMatchObject({
+    status: "ok",
+    comments: [{ id: 1 }, { id: 2, parentKey: "local-1" }],
+  });
+  expect(JSON.stringify(result)).not.toContain("private@example.org");
 });
