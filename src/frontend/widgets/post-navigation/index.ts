@@ -1,1 +1,1 @@
-export { PostNavigation } from './ui/PostNavigation';
+export { PostNavigation, PostSwitcher } from './ui/PostNavigation';

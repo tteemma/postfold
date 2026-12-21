@@ -42,3 +42,25 @@ for (const width of [1440, 390]) {
         await expect(page.locator('.card').nth(12)).toBeInViewport();
     });
 }
+
+test('reading beyond the feed restores complete batches on return', async ({ page }) => {
+    await page.goto('/');
+    const cards = page.locator('.card');
+    await expect(cards).toHaveCount(12);
+    await cards.last().locator('a').click();
+    await page.getByRole('link', { name: 'Next post' }).click();
+    await expect(page).toHaveURL(/\/post-13$/);
+    await page.getByRole('link', { name: 'Previous post' }).click();
+    await expect(page).toHaveURL(/\/post-12$/);
+    await page.getByRole('navigation', { name: 'Return navigation' }).getByRole('link', { name: 'All posts' }).click();
+    await expect(cards).toHaveCount(24);
+    await expect(cards.nth(12).locator('a')).toHaveAttribute('href', '/post-13');
+    await page.getByRole('button', { name: 'Show More' }).click();
+    const total = process.env.BASE_URL ? 36 : 25;
+    await expect(cards).toHaveCount(total);
+    await cards.nth(1).locator('a').click();
+    await expect(page).toHaveURL(/\/post-2$/);
+    await page.goBack();
+    await expect(cards).toHaveCount(total);
+    await expect(cards.last().locator('a')).toHaveAttribute('href', '/post-' + total);
+});

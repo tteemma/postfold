@@ -67,9 +67,6 @@ export const Card = styled.div`
             padding-right: 68px;
         }
         > button {
-            background: var(--wash);
-            color: var(--ink);
-            box-shadow: none;
             right: 0;
             top: 0;
         }

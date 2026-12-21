@@ -27,7 +27,11 @@ export function BookmarkButton({ post, labelled = false, onRemove }: BookmarkBut
                 if (active) onRemove?.();
             }}
         >
-            <Bookmark size={labelled ? 18 : 20} fill={active ? 'currentColor' : 'none'} />
+            <Bookmark
+                size={labelled ? 18 : 20}
+                fill={active ? '#e11d36' : 'none'}
+                stroke={active ? '#fff' : 'currentColor'}
+            />
             {labelled && (active ? 'Saved' : 'Save')}
         </S.Save>
     );

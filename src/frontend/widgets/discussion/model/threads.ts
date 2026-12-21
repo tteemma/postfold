@@ -88,11 +88,13 @@ export function matches(thread: Thread, filters: Filters) {
 }
 
 /**
+ * Для открытого обсуждения использует снимок лайков на момент выбора сортировки.
  * При равном рейтинге сохраняет порядок входа. Новизну без дат определяет по ID
  * внутри каждого источника, помещая публикации SQLite перед ответом API.
  */
-export function sortedThreads(threads: Thread[], sort: Sort) {
-    const score = (thread: Thread) => Number(thread.liked) + thread.replies.length;
+export function sortedThreads(threads: Thread[], sort: Sort, rankedLikes?: Activity['liked']) {
+    const score = (thread: Thread) =>
+        Number(rankedLikes ? !!rankedLikes[thread.key] : thread.liked) + thread.replies.length;
     return [...threads].sort((a, b) => {
         if (sort === 'top') return score(b) - score(a);
         if (!!a.comment.author !== !!b.comment.author) return a.comment.author ? -1 : 1;

@@ -162,12 +162,35 @@ test('the server renders the post with Emotion styles before hydration', async (
     }
 });
 
+test('reader fills the frame and centers navigation arrows on desktop and mobile', async ({ page }) => {
+    await page.goto('/post-4');
+    const cover = page.locator('article [data-variant="reader"]');
+    for (const width of [1440, 375]) {
+        await page.setViewportSize({ width, height: 812 });
+        await expect(cover.locator('img')).toHaveCSS('object-fit', 'cover');
+        await expect(cover).toHaveCSS('background-size', 'cover');
+        const arrows = page.getByRole('navigation', { name: 'Post navigation' });
+        await expect(arrows.locator('img')).toHaveCount(0);
+        const next = arrows.getByRole('link', { name: 'Next post' });
+        const previous = arrows.getByRole('link', { name: 'Previous post' });
+        await expect(next).toHaveAttribute('href', '/post-5');
+        await expect(previous).toHaveAttribute('href', '/post-3');
+        const box = (await cover.boundingBox())!;
+        for (const link of [previous, next]) {
+            const button = (await link.boundingBox())!;
+            expect(button.width).toBeGreaterThanOrEqual(44);
+            expect(button.y + button.height / 2).toBeCloseTo(box.y + box.height / 2, 0);
+        }
+        expect(box.width / box.height).toBeLessThanOrEqual(1.81);
+    }
+});
+
 test('compact reader, author and navigation at both ends of the feed', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/post-8');
     await expect(page.getByText(/Author 1/)).toBeVisible();
     await expect(page.locator('article p')).toHaveCSS('white-space', 'normal');
-    const cover = page.locator('article .cover');
+    const cover = page.locator('article [data-variant="reader"]');
     expect((await cover.boundingBox())!.height).toBeLessThanOrEqual(190);
     await expect(page.getByText('View comments')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Save post 8' })).toBeInViewport();
@@ -227,7 +250,7 @@ test('slow navigation keeps the card and then its preview until the reader image
         await expect(status).toBeVisible();
         await expect(card).toBeInViewport();
         post.resolve();
-        const cover = page.locator('article .cover');
+        const cover = page.locator('article [data-variant="reader"]');
         await expect(cover).toHaveCSS('background-image', /data:image/);
         await expect(status).toHaveCount(0);
         const box = await cover.boundingBox();
@@ -292,7 +315,7 @@ test('profile changes update comments and survive signing back in', async ({ pag
     await page.getByRole('button', { name: 'Post comment' }).click();
     const first = page.locator('section').first();
     await expect(first).toContainText('Before changing profile');
-    const photo = await page.locator('article .cover').screenshot();
+    const photo = await page.locator('article [data-variant="reader"]').screenshot();
     await page.getByLabel('Account, Demo').click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name', { exact: true }).fill('Mira');

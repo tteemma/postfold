@@ -54,6 +54,8 @@ test('the reader uses one catalog beyond the first page, including the true end'
     );
     vi.stubGlobal('fetch', fetch);
     const [a, b] = await Promise.all([getReader(23), getReader(25)]);
+    expect(a?.position).toBe(11);
+    expect(b?.position).toBe(13);
     expect(a?.neighbors).toEqual({ previous: 22, next: 24 });
     expect(b?.neighbors).toEqual({ previous: 24, next: null });
     expect(fetch).toHaveBeenCalledTimes(3);

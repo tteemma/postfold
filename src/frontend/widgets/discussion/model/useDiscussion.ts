@@ -14,6 +14,8 @@ export function useDiscussion({ id, comments, compact }: DiscussionProps): Discu
     const { activity, update } = useActivity(id);
     const [published, setPublished] = useState<CommentData>();
     const [sort, setSort] = useState<Sort>('top');
+    // Реакция обновляет кнопку сразу, но не перемещает ветку во время чтения.
+    const [rankedLikes, setRankedLikes] = useState(activity.liked);
     const [filters, setFilters] = useState<Filters>({});
 
     const threads = threadsFor(comments, activity, account);
@@ -58,14 +60,17 @@ export function useDiscussion({ id, comments, compact }: DiscussionProps): Discu
             linkTo: compact ? id : undefined,
             sort,
             filters,
-            onSort: setSort,
+            onSort(next) {
+                if (next === 'top') setRankedLikes(activity.liked);
+                setSort(next);
+            },
             onFilter(next) {
                 clearPublished();
                 setFilters(next);
             },
             subscribers: comments.some((comment) => comment.subscribers !== undefined),
         },
-        threads: sortedThreads(threads, sort),
+        threads: sortedThreads(threads, sort, rankedLikes),
         visible,
         published,
         clearPublished,

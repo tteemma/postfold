@@ -28,3 +28,29 @@ test('Show More keeps posts on failure and retries from the same offset', async 
     expect(result.current.page).toEqual({ posts: [...posts, last], more: false });
     expect(result.current.error).toBe('');
 });
+
+test('a saved preference falls back to Show More without IntersectionObserver', () => {
+    localStorage.setItem('postfold-infinite-scroll', 'true');
+    vi.stubGlobal('IntersectionObserver', undefined);
+    try {
+        const { result } = renderHook(() => useFeed({ posts: [], more: false }));
+        expect(result.current.ready).toBe(true);
+        expect(result.current.infinite).toBe(false);
+        expect(result.current.canObserve).toBe(false);
+    } finally {
+        vi.unstubAllGlobals();
+    }
+});
+
+test('infinite scroll works in memory when storage is blocked', () => {
+    vi.stubGlobal('IntersectionObserver', class {});
+    vi.stubGlobal('localStorage', undefined);
+    try {
+        const { result } = renderHook(() => useFeed({ posts: [], more: false }));
+        expect(result.current.infinite).toBe(false);
+        act(() => result.current.toggleInfinite());
+        expect(result.current.infinite).toBe(true);
+    } finally {
+        vi.unstubAllGlobals();
+    }
+});

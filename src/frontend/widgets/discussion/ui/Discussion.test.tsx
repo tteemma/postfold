@@ -142,7 +142,16 @@ test('sorts and filters the displayed comments while keeping the total and draft
     await click('Newest first');
     await click('Top comments Most likes and replies first');
     expect(screen.getByText(previous.body)).toAppearBefore(screen.getByText(second.body));
-    await click('Like comment by Vera');
+    const like = screen.getByRole('button', { name: 'Like comment by Vera' });
+    await user.click(like);
+    expect(like).toHaveAttribute('aria-pressed', 'true');
+    expect(like).toHaveTextContent('1');
+    expect(screen.getByText(previous.body)).toAppearBefore(screen.getByText(second.body));
+    await click('Sort by');
+    await click('Top comments Most likes and replies first');
+    expect(screen.getByText(second.body)).toAppearBefore(screen.getByText(previous.body));
+    await user.click(like);
+    expect(like).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText(second.body)).toAppearBefore(screen.getByText(previous.body));
     await click('All comments');
     await click('Multiple filters…');

@@ -102,7 +102,7 @@ test('a failed image on a direct visit leaves the reader usable and its frame in
     );
     try {
         await page.goto('/post-8', { waitUntil: 'domcontentloaded' });
-        const cover = page.locator('article .cover');
+        const cover = page.locator('article [data-variant="reader"]');
         await expect(cover.locator('img')).toHaveCount(1);
         const before = await cover.boundingBox();
         gate.resolve();
@@ -112,7 +112,7 @@ test('a failed image on a direct visit leaves the reader usable and its frame in
         expect(await cover.boundingBox()).toEqual(before);
         await page.getByRole('link', { name: 'Next post' }).click();
         await expect(page).toHaveURL(/\/post-9$/);
-        await expect(page.locator('article .cover img')).toBeVisible();
+        await expect(page.locator('article [data-variant="reader"] img')).toBeVisible();
     } finally {
         gate.resolve();
     }
@@ -157,7 +157,7 @@ test('the navigation stays usable while crossing feed batches', async ({ page })
     const navigation = page.getByRole('navigation', { name: 'Post navigation' });
     const back = navigation.getByRole('link', { name: 'Previous post' });
     const next = navigation.getByRole('link', { name: 'Next post' });
-    const all = navigation.getByRole('link', { name: 'All posts' });
+    const all = page.getByRole('navigation', { name: 'Return navigation' }).getByRole('link', { name: 'All posts' });
     const gate = Promise.withResolvers<void>();
     await page.route(
         (url) => url.pathname === '/post-13',

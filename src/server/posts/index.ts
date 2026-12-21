@@ -38,7 +38,7 @@ export async function getReader(id: number): Promise<Reader | null> {
                   previous: id > 1 ? id - 1 : null,
                   next: id < FALLBACK_LAST_ID ? id + 1 : null,
               };
-    return { post: post ?? catalog?.[index], neighbors };
+    return { post: post ?? catalog?.[index], neighbors, position: index >= 0 ? index + 1 : id };
 }
 
 /** Сбой источника оставляет шанс на резервные данные. Неожиданные ошибки передаём вызывающему коду. */

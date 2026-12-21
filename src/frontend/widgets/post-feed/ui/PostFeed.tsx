@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef } from 'react';
-import { Plus, Bookmark } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Plus, Bookmark, Infinity as InfinityIcon } from 'lucide-react';
 import { BookmarkButton, useBookmarks } from '@/frontend/features/bookmark-post';
 import { PostCard } from '@/frontend/entities/post';
 import { Button, ButtonLink, EmptyState } from '@/frontend/shared/ui';
@@ -14,7 +14,8 @@ import * as S from './PostFeed.styles';
 
 /** Общая лента выделяет первый пост, а закладки показывают все карточки в одной группе. */
 export function PostFeed({ initial, saved }: PostFeedProps) {
-    const { page, ready, pending, error, more, view, changeView } = useFeed(initial);
+    const { page, ready, pending, error, more, infinite, canObserve, toggleInfinite, view, changeView } =
+        useFeed(initial);
     const savedPosts = useBookmarks((state) => (saved ? state.posts : null));
     const bookmarksReady = useBookmarks((state) => !saved || state.ready);
     const [lead, ...rest] = page.posts;
@@ -23,6 +24,28 @@ export function PostFeed({ initial, saved }: PostFeedProps) {
     const { root, cards, capture } = useFeedMotion(view, posts.length, saved);
     const loading = pending || (saved && !bookmarksReady);
     const Title = saved || !lead ? 'h1' : 'h2';
+
+    const marker = useRef<HTMLDivElement>(null);
+    const showEnd = !saved && page.more && !pending;
+    const observe = showEnd && infinite && !error;
+    useEffect(() => {
+        if (!observe || !marker.current) return;
+        let active = true;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (!active || !entries.some((entry) => entry.isIntersecting)) return;
+                stop();
+                more();
+            },
+            { rootMargin: '0px 0px 600px 0px' },
+        );
+        function stop() {
+            active = false;
+            observer.disconnect();
+        }
+        observer.observe(marker.current);
+        return stop;
+    }, [observe, more]);
 
     function onRemoved(index: number) {
         // Соседнюю кнопку можно найти до удаления, пока карточки ещё на старых местах.
@@ -38,6 +61,19 @@ export function PostFeed({ initial, saved }: PostFeedProps) {
                 <Title ref={heading} tabIndex={-1}>
                     {saved ? 'Saved posts' : 'More posts'}
                 </Title>
+                {!saved && (
+                    <S.Infinite
+                        variant='plain'
+                        aria-label='Infinite scroll'
+                        aria-pressed={infinite}
+                        disabled={!canObserve}
+                        title={infinite ? 'Disable infinite scroll and use Show More' : 'Enable infinite scroll'}
+                        onClick={toggleInfinite}
+                    >
+                        <InfinityIcon size={21} />
+                        <span>Infinite scroll</span>
+                    </S.Infinite>
+                )}
                 <ViewSwitch
                     view={view}
                     onChange={(next) => {
@@ -73,17 +109,14 @@ export function PostFeed({ initial, saved }: PostFeedProps) {
                     {saved ? 'Loading saved posts' : 'Loading more posts'}
                 </S.Pending>
             )}
-            {!saved && (
+            {observe && <S.Marker ref={marker} aria-hidden='true' />}
+            {showEnd && !observe && (
                 <S.Footer>
-                    <div role='status'>
-                        {error || (page.posts.length > initial.posts.length ? page.posts.length + ' posts loaded' : '')}
-                    </div>
-                    {page.more && !pending && (
-                        <Button disabled={!ready} onClick={more}>
-                            Show More
-                            <Plus size={18} />
-                        </Button>
-                    )}
+                    {error && <div role='status'>{error}</div>}
+                    <Button disabled={!ready} onClick={more}>
+                        Show More
+                        <Plus size={18} />
+                    </Button>
                 </S.Footer>
             )}
         </div>

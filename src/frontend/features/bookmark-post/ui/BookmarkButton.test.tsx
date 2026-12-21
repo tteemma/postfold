@@ -23,6 +23,10 @@ test('previously saved posts can be removed from the reader and added from a car
     );
     const [card, reader] = screen.getAllByRole('button', { name: 'Save post 9' });
     expect(reader).toHaveTextContent('Saved');
+    for (const button of [card, reader]) {
+        expect(button.querySelector('svg')).toHaveAttribute('fill', '#e11d36');
+        expect(button.querySelector('svg')).toHaveAttribute('stroke', '#fff');
+    }
     await user.click(reader);
     expect(card).toHaveAttribute('aria-pressed', 'false');
     expect(localStorage.getItem('postfold')).toBe('[]');

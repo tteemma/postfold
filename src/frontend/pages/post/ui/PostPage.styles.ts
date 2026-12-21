@@ -14,14 +14,11 @@ export const Reader = styled.article`
         }
     }
     @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-        nav a svg {
+        > nav a svg {
             transition: transform var(--fast) var(--ease-out);
         }
-        nav a:hover svg {
+        > nav a:hover svg {
             transform: translateX(-3px);
-        }
-        nav a[rel='next']:hover svg {
-            transform: translateX(3px);
         }
     }
     h1 {
@@ -76,13 +73,26 @@ export const Thread = styled.div`
         display: none;
     }
 `;
-export const Placeholder = styled.div`
-    display: grid;
-    gap: 14px;
-    > div {
-        align-items: center;
-        justify-content: space-between;
-        display: flex;
-        gap: 12px;
+export const Content = styled.div`
+    position: relative;
+    &[aria-busy='true'] {
+        > span[role='status'] {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+        > h1,
+        > p,
+        > div:not(:has(nav)) {
+            background: var(--wash);
+            color: transparent;
+            border-radius: var(--radius-small);
+            > * {
+                visibility: hidden;
+            }
+        }
+        .cover img {
+            opacity: 0.4;
+        }
     }
 `;

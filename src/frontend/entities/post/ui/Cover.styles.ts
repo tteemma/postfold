@@ -84,10 +84,8 @@ export const Frame = styled.div`
         }
     }
     &[data-variant='reader'] {
-        aspect-ratio: auto;
-        height: clamp(164px, 28vh, 236px);
         @media (max-width: 700px) {
-            height: clamp(136px, 40vw, 190px);
+            aspect-ratio: 1.8;
             border-radius: 14px;
         }
     }

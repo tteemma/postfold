@@ -13,13 +13,9 @@ const unmark = keyframes`
 `;
 
 export const Save = styled(Button)`
-    background: #fffffff5;
+    background: #fff;
     color: #1c1d1f;
     box-shadow: 0 1px 6px #18252c15;
-    &[aria-pressed='true'] {
-        background: var(--ink);
-        color: var(--paper);
-    }
     &[data-label] {
         min-height: var(--control-size);
         border-radius: 32px;
@@ -32,8 +28,12 @@ export const Save = styled(Button)`
         border: 1px solid var(--line);
         box-shadow: none;
     }
-    &[data-label][aria-pressed='true'] svg {
-        color: var(--accent);
+    &[aria-pressed='true'] svg {
+        paint-order: stroke fill;
+    }
+    &:not([data-label])[aria-pressed='true'] svg {
+        width: 24px;
+        height: 24px;
     }
     @media (prefers-reduced-motion: no-preference) {
         &[data-action='save'][aria-pressed='true'] svg {

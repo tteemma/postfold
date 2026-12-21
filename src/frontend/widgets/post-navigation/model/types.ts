@@ -1,20 +1,17 @@
 import type { Post, PostNeighbors } from '@/shared/contracts';
 
-/** На странице статьи доступны только ссылки на соседей. */
-interface ReaderNavigation {
-    /** Полная статья для показа ссылок не нужна. */
-    post?: never;
-    /** Границы каталога представлены отсутствующим соседом. */
+/** В обсуждении ссылка ведёт к статье, в статье — к ленте. */
+export interface PostNavigationProps {
+    /** Статья для возврата и закладки, только на странице обсуждения. */
+    post?: Post;
+}
+
+/** Обложка с переходами к соседним статьям. */
+export interface PostSwitcherProps {
+    /** Текущая публикация. */
+    id: number;
+    /** На границе каталога отсутствующее направление скрыто. */
     neighbors: PostNeighbors;
+    /** Позиция прочитанной статьи в ленте, отсутствует при ошибке загрузки. */
+    position?: number;
 }
-
-/** На странице обсуждения нужны данные для закладки и возврата к статье. */
-interface DiscussionNavigation {
-    /** Статья, которой принадлежит обсуждение. */
-    post: Post;
-    /** В обсуждении нет перехода к соседней статье. */
-    neighbors?: never;
-}
-
-/** Контекст страницы определяет взаимоисключающие наборы действий. */
-export type PostNavigationProps = ReaderNavigation | DiscussionNavigation;

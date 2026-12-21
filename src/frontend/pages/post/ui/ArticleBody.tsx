@@ -2,7 +2,6 @@
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Skeleton, Button, useDestination } from '@/frontend/shared/ui';
-import { CoverSkeleton } from '@/frontend/entities/post';
 import { DiscussionSkeleton } from '@/frontend/widgets/discussion';
 import { parsePostSlug } from '@/frontend/shared/lib/routes';
 import type { ArticleSectionProps } from '../model/types';
@@ -13,29 +12,15 @@ function usePendingPost() {
     return href ? parsePostSlug(href.slice(1)) : null;
 }
 
-function ArticleSkeleton() {
-    return (
-        <S.Placeholder role='status' aria-label='Loading post'>
-            <Skeleton width='88%' height='clamp(30px,3.6vw,46px)' />
-            <div>
-                <Skeleton width='165px' height='20px' />
-                <Skeleton width='100px' height='42px' radius='30px' />
-            </div>
-            <CoverSkeleton variant='reader' />
-            <Skeleton height='20px' />
-            <Skeleton width='78%' height='20px' />
-        </S.Placeholder>
-    );
-}
-
-/** Подменяет статью скелетоном только при переходе к другой статье. */
+/** Сохраняет геометрию статьи и доступ к стрелкам во время перехода. */
 export function ArticleBody({ children }: ArticleSectionProps) {
     const route = usePendingPost();
+    const pending = !!route && !route.comments;
     return (
-        <>
-            {route && !route.comments && <ArticleSkeleton />}
-            <div hidden={!!route && !route.comments}>{children}</div>
-        </>
+        <S.Content aria-busy={pending}>
+            {pending && <span role='status' aria-label='Loading post' />}
+            {children}
+        </S.Content>
     );
 }
 
@@ -44,7 +29,9 @@ export function ArticleRetry() {
     const router = useRouter();
     const [pending, start] = useTransition();
     return pending ? (
-        <ArticleSkeleton />
+        <div role='status' aria-label='Loading post'>
+            <Skeleton width='240px' height='42px' />
+        </div>
     ) : (
         <div role='alert'>
             Couldn’t load this post. <Button onClick={() => start(() => router.refresh())}>Try again</Button>

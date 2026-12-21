@@ -4,8 +4,7 @@ import { Suspense } from 'react';
 import { UserRound } from 'lucide-react';
 import { getReader } from '@/server/posts';
 import { BookmarkButton } from '@/frontend/features/bookmark-post';
-import { Cover } from '@/frontend/entities/post';
-import { PostNavigation } from '@/frontend/widgets/post-navigation';
+import { PostNavigation, PostSwitcher } from '@/frontend/widgets/post-navigation';
 import { getComments } from '@/server/comments';
 import { Discussion, DiscussionError, DiscussionSkeleton } from '@/frontend/widgets/discussion';
 import { BelowPost, ArticleBody, ArticleRetry } from './ArticleBody';
@@ -32,7 +31,7 @@ export async function PostPage({ id }: PostPageProps) {
     return (
         <>
             <S.Reader>
-                <PostNavigation neighbors={neighbors} />
+                <PostNavigation />
                 <ArticleBody>
                     {post ? (
                         <>
@@ -44,11 +43,14 @@ export async function PostPage({ id }: PostPageProps) {
                                 <span>Post {post.id}</span>
                                 <BookmarkButton post={post} labelled />
                             </S.Byline>
-                            <Cover id={id} variant='reader' />
+                            <PostSwitcher id={id} neighbors={neighbors} position={reader.position} />
                             <p>{post.body}</p>
                         </>
                     ) : (
-                        <ArticleRetry />
+                        <>
+                            <ArticleRetry />
+                            <PostSwitcher id={id} neighbors={neighbors} />
+                        </>
                     )}
                 </ArticleBody>
             </S.Reader>
