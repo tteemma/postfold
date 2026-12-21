@@ -1,5 +1,6 @@
 import { readCover } from '@/server/covers';
 
+/** Принимает канонический ID. Кэширует только успешный WebP на сутки с недельной фоновой ревалидацией. */
 export async function GET(_request: Request, context: RouteContext<'/api/covers/[id]'>) {
     const { id } = await context.params;
     const result =

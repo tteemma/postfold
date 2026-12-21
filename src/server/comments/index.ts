@@ -2,18 +2,19 @@ import 'server-only';
 import { SourceError } from '../shared/json-placeholder';
 import { storedComments } from './storage';
 import { findComments } from './repository';
+import type { CommentsResult } from './types';
 
-export async function getComments(postId: number) {
+/**
+ * Сначала идут записи API, затем локальные в порядке их ID. Ошибка API и 404
+ * не подменяются частичным списком. Ошибку SQLite обрабатывает вызывающая страница.
+ */
+export async function getComments(postId: number): Promise<CommentsResult> {
     try {
         const comments = await findComments(postId);
-        return comments === null
-            ? ({ status: 'missing' } as const)
-            : ({
-                  status: 'ok',
-                  comments: [...comments, ...storedComments(postId)],
-              } as const);
+        if (comments === null) return { status: 'missing' };
+        return { status: 'ok', comments: [...comments, ...storedComments(postId)] };
     } catch (error) {
         if (!(error instanceof SourceError)) throw error;
-        return { status: 'unavailable' } as const;
+        return { status: 'unavailable' };
     }
 }

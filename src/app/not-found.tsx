@@ -1,6 +1,7 @@
 import { ButtonLink, EmptyState } from '@/frontend/shared/ui';
 import { FileQuestion } from 'lucide-react';
 
+/** Единое представление для неверного адреса и отсутствующего поста. */
 export default function NotFound() {
     return (
         <EmptyState>

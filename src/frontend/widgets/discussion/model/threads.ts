@@ -1,28 +1,11 @@
 import type { Account, CommentData } from '@/shared/contracts';
+import type { Activity, Filters, Sort, Thread } from './types';
 
-export type Sort = 'top' | 'newest';
-export type Filters = {
-    replies?: 'with' | 'without';
-    questions?: boolean;
-    offensive?: boolean;
-    mine?: boolean;
-    author?: string;
-    phrase?: string;
-    exclude?: string;
-    subscribers?: number;
-};
-export type Activity = {
-    added: CommentData[];
-    liked: Record<string, boolean>;
-};
-export type Thread = {
-    key: string;
-    comment: CommentData;
-    mine: boolean;
-    liked: boolean;
-    replies: CommentData[];
-};
-
+/**
+ * Объединяет публикации вкладки с серверным снимком. При совпадении локальных ID
+ * побеждает снимок, а для собственных комментариев используется текущий профиль.
+ * Префикс источника разделяет ключи API и SQLite с одинаковым номером.
+ */
 export function threadsFor(comments: readonly CommentData[], activity: Activity, viewer?: Account | null): Thread[] {
     const local = new Map<number, CommentData>();
     const remote: CommentData[] = [];
@@ -58,7 +41,7 @@ export function threadsFor(comments: readonly CommentData[], activity: Activity,
     });
 }
 
-const insults = new Set([
+const INSULTS = new Set([
     'idiot',
     'idiots',
     'moron',
@@ -81,6 +64,7 @@ const insults = new Set([
 ]);
 const normalize = (text: string) => text.toLowerCase().trim().replace(/\s+/gu, ' ');
 
+/** Проверяет текст корня и свойства ветки. Ответы учитывает только по их наличию. */
 export function matches(thread: Thread, filters: Filters) {
     const { comment, replies, mine } = thread;
     if (filters.mine && !mine) return false;
@@ -91,7 +75,7 @@ export function matches(thread: Thread, filters: Filters) {
         return false;
     const text = normalize(comment.body);
     if (filters.questions && !/[?？؟]/u.test(text)) return false;
-    if (filters.offensive && !text.split(/[^\p{L}]+/u).some((word) => insults.has(word))) return false;
+    if (filters.offensive && !text.split(/[^\p{L}]+/u).some((word) => INSULTS.has(word))) return false;
     if (filters.phrase && !text.includes(normalize(filters.phrase))) return false;
     if (
         filters.exclude
@@ -103,6 +87,10 @@ export function matches(thread: Thread, filters: Filters) {
     return true;
 }
 
+/**
+ * При равном рейтинге сохраняет порядок входа. Новизну без дат определяет по ID
+ * внутри каждого источника, помещая публикации SQLite перед ответом API.
+ */
 export function sortedThreads(threads: Thread[], sort: Sort) {
     const score = (thread: Thread) => Number(thread.liked) + thread.replies.length;
     return [...threads].sort((a, b) => {

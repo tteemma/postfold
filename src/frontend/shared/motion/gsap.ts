@@ -5,5 +5,6 @@ import { useGSAP } from '@gsap/react';
 
 gsap.registerPlugin(useGSAP);
 
-export const motionQuery = '(prefers-reduced-motion: no-preference)';
-export { gsap, useGSAP };
+/** Запрос для запуска пространственных эффектов при разрешённом движении. */
+const MOTION_QUERY = '(prefers-reduced-motion: no-preference)';
+export { gsap, useGSAP, MOTION_QUERY as motionQuery };

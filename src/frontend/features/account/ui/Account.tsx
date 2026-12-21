@@ -1,95 +1,19 @@
 'use client';
 
-import { useEffect, useState, useTransition, useRef, type ReactNode } from 'react';
-import styled from '@emotion/styled';
+import { useEffect, useState, useTransition, useRef, type SubmitEvent } from 'react';
 import { CircleUserRound, X } from 'lucide-react';
-import type { Account } from '@/shared/contracts';
-import { Profile } from './Profile';
 import { authenticate } from '@/server/auth/actions';
 import { Avatar, AccountContext, useAccount } from '@/frontend/entities/account';
 import { Button, TextField, Skeleton } from '@/frontend/shared/ui';
+import type { AccountMode, AccountProviderProps, AccountFormProps } from '../model/types';
+import { Profile } from './Profile';
+import * as S from './Account.styles';
 
-const Trigger = styled(Button)`
-    font-weight: 600;
-    font-size: 15px;
-    white-space: nowrap;
-    gap: 7px;
-    min-height: 40px;
-    border-radius: 24px;
-    background: var(--ink);
-    color: var(--paper);
-    padding: 0 18px;
-    svg {
-        display: none;
-    }
-    &[data-avatar] {
-        width: 40px;
-        padding: 0;
-    }
-    @media (max-width: 700px) {
-        width: 40px;
-        padding: 0;
-        span {
-            display: none;
-        }
-        svg {
-            display: block;
-        }
-    }
-`;
-
-const Panel = styled.dialog`
-    width: min(410px, 92vw);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--paper);
-    color: var(--ink);
-    padding: clamp(20px, 5vw, 32px);
-    overflow-wrap: anywhere;
-    &::backdrop {
-        background: #11131880;
-    }
-    form {
-        display: grid;
-        gap: 18px;
-    }
-    h2 {
-        padding-right: 38px;
-        letter-spacing: -0.035em;
-        font-size: 26px;
-    }
-    button[aria-label='Close'] {
-        position: absolute;
-        right: 12px;
-        top: 12px;
-    }
-    button[type='submit'] {
-        width: 100%;
-    }
-    small {
-        display: block;
-        margin-top: 6px;
-        color: var(--muted);
-    }
-    p {
-        text-align: center;
-        font-size: 14px;
-        color: var(--muted);
-    }
-    p button {
-        color: var(--ink);
-        font-weight: 650;
-        text-decoration: underline;
-    }
-    [role='alert'] {
-        color: light-dark(#b12c25, #ff978f);
-    }
-`;
-
+/** Открывает профиль текущего пользователя либо приглашает гостя войти. */
 export function AccountButton() {
     const { account, openProfile } = useAccount();
     return (
-        <Trigger
+        <S.Trigger
             variant='plain'
             aria-label={account ? `Account, ${account.name}` : 'Sign in'}
             aria-haspopup='dialog'
@@ -104,13 +28,14 @@ export function AccountButton() {
                     <span>Sign in</span>
                 </>
             )}
-        </Trigger>
+        </S.Trigger>
     );
 }
 
-export function AccountProvider({ account, children }: { account: Account | null; children: ReactNode }) {
+/** Управляет общим диалогом. Браузер перемещает фокус после монтирования содержимого. */
+export function AccountProvider({ account, children }: AccountProviderProps) {
     const dialog = useRef<HTMLDialogElement>(null);
-    const [mode, setMode] = useState<'auth' | 'profile' | null>(null);
+    const [mode, setMode] = useState<AccountMode>(null);
     useEffect(() => {
         if (mode) dialog.current?.showModal();
     }, [mode]);
@@ -123,41 +48,40 @@ export function AccountProvider({ account, children }: { account: Account | null
             }}
         >
             {children}
-            <Panel ref={dialog} aria-labelledby='account-title' onClose={() => setMode(null)}>
+            <S.Panel ref={dialog} aria-labelledby='account-title' onClose={() => setMode(null)}>
                 {mode === 'profile' && account ? (
                     <Profile key={account.id} account={account} close={() => dialog.current?.close()} />
                 ) : (
                     mode && <AccountForm close={() => dialog.current?.close()} />
                 )}
-            </Panel>
+            </S.Panel>
         </AccountContext>
     );
 }
 
-function AccountForm({ close }: { close: () => void }) {
+function AccountForm({ close }: AccountFormProps) {
     const [register, setRegister] = useState(false);
     const [error, setError] = useState('');
     const [pending, start] = useTransition();
     const label = register ? 'Create account' : 'Sign in';
+
+    function submit(event: SubmitEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        setError('');
+        start(async () => {
+            try {
+                const result = await authenticate({ error: '' }, form);
+                if (result.error) return setError(result.error);
+                close();
+            } catch {
+                setError('Couldn’t reach Postfold. Please try again.');
+            }
+        });
+    }
+
     return (
-        <form
-            method='post'
-            aria-busy={pending}
-            onSubmit={(event) => {
-                event.preventDefault();
-                const data = new FormData(event.currentTarget);
-                setError('');
-                start(async () => {
-                    try {
-                        const result = await authenticate({ error: '' }, data);
-                        if (result.error) return setError(result.error);
-                        close();
-                    } catch {
-                        setError('Couldn’t reach Postfold. Please try again.');
-                    }
-                });
-            }}
-        >
+        <form method='post' aria-busy={pending} onSubmit={submit}>
             <h2 id='account-title'>{label}</h2>
             <Button variant='icon' aria-label='Close' onClick={close}>
                 <X size={20} />

@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest';
-import { threadsFor, sortedThreads, matches, type Filters, type Sort, type Thread } from './threads';
+import { threadsFor, sortedThreads, matches } from './threads';
+import type { Filters, Sort, Thread } from './types';
 
 function visibleThreads(threads: Thread[], sort: Sort, filters: Filters) {
     return sortedThreads(threads, sort).filter((thread) => matches(thread, filters));
@@ -80,4 +81,24 @@ test('filters match whole words, normalized text, authors, replies and optional 
             { offensive: true },
         ),
     ).toEqual([]);
+});
+
+test('merging a fresh server snapshot keeps one copy of each local record and separates equal IDs by source', () => {
+    const remote = { ...base, id: 1 };
+    const saved = { ...recent[0], body: 'Server snapshot' };
+    const response = { ...recent[1], parentKey: 'local-1' };
+    const viewer = { ...author, name: 'Renamed', avatar: '/photo.webp' };
+
+    const result = threadsFor(
+        [remote, saved, response],
+        { added: [recent[0], response], liked: { 'remote-1': true } },
+        viewer,
+    );
+
+    expect(result.map((thread) => thread.key)).toEqual(['local-1', 'remote-1']);
+    expect(result[0].comment).toEqual({ ...saved, name: viewer.name, author: viewer });
+    expect(result[0].replies).toEqual([{ ...response, name: viewer.name, author: viewer }]);
+    expect(result[0].liked).toBe(false);
+    expect(result[1].liked).toBe(true);
+    expect(result[1].replies).toEqual([]);
 });

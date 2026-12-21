@@ -126,3 +126,28 @@ test('replies use the same post and a top-level parent, independent of API IDs',
     });
     expect(JSON.stringify(result)).not.toContain('private@example.org');
 });
+
+test('a remote reply requires a parent in this post and keeps its source after reload', async () => {
+    const remote = { ...fields, id: 1 };
+    const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(Response.json([]))
+        .mockResolvedValueOnce(Response.json([remote]))
+        .mockResolvedValueOnce(Response.json({ id: 501 }, { status: 201 }))
+        .mockResolvedValueOnce(Response.json([remote]));
+    vi.stubGlobal('fetch', fetch);
+    const reply = form();
+    reply.set('parentKey', 'remote-1');
+    expect(await publish(2, reply)).toEqual({ status: 'invalid' });
+    expect(await publish(1, reply)).toMatchObject({ status: 'ok', comment: { id: 1, parentKey: 'remote-1' } });
+    expect(await getComments(1)).toMatchObject({
+        status: 'ok',
+        comments: [remote, { id: 1, author: { id: 7 }, parentKey: 'remote-1' }],
+    });
+    expect(fetch.mock.calls.map(([url]) => new URL(url).pathname.split('/').slice(-3).join('/'))).toEqual([
+        'posts/2/comments',
+        'posts/1/comments',
+        'posts/1/comments',
+        'posts/1/comments',
+    ]);
+});

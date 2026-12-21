@@ -1,27 +1,19 @@
 'use client';
+
 import { useRef } from 'react';
-import styled from '@emotion/styled';
 import { Plus, Bookmark } from 'lucide-react';
-import type { PostPage } from '@/shared/contracts';
 import { BookmarkButton, useBookmarks } from '@/frontend/features/bookmark-post';
 import { PostCard } from '@/frontend/entities/post';
 import { Button, ButtonLink, EmptyState } from '@/frontend/shared/ui';
-import { ViewSwitch } from './view-switch';
-import { useFeedMotion } from './use-feed-motion';
-import { Toolbar, Cards, Pending, PendingCards } from './feed-skeleton';
-import { useFeed } from '../model';
+import type { PostFeedProps } from '../model/types';
+import { ViewSwitch } from './ViewSwitch';
+import { useFeedMotion } from './useFeedMotion';
+import { PendingCards } from './FeedSkeleton';
+import { useFeed } from '../model/useFeed';
+import * as S from './PostFeed.styles';
 
-const Footer = styled.div`
-    margin: 36px auto 0;
-    color: var(--muted);
-    text-align: center;
-    overflow-anchor: none;
-    button {
-        margin: 18px auto 0;
-    }
-`;
-
-export function PostFeed({ initial, saved }: { initial: PostPage; saved: boolean }) {
+/** Общая лента выделяет первый пост, а закладки показывают все карточки в одной группе. */
+export function PostFeed({ initial, saved }: PostFeedProps) {
     const { page, ready, pending, error, more, view, changeView } = useFeed(initial);
     const bookmarks = useBookmarks();
     const [lead, ...rest] = page.posts;
@@ -32,6 +24,7 @@ export function PostFeed({ initial, saved }: { initial: PostPage; saved: boolean
     const Title = saved || !lead ? 'h1' : 'h2';
 
     function onRemoved(index: number) {
+        // Соседнюю кнопку можно найти до удаления, пока карточки ещё на старых местах.
         capture();
         const buttons = cards.current?.querySelectorAll('button');
         const target = buttons?.[index + 1] ?? buttons?.[index - 1] ?? heading.current;
@@ -40,7 +33,7 @@ export function PostFeed({ initial, saved }: { initial: PostPage; saved: boolean
     return (
         <div data-stream='feed' ref={root} className={saved ? 'saved-feed' : 'feed'}>
             {!saved && lead && <PostCard post={lead} view='featured' action={<BookmarkButton post={lead} />} />}
-            <Toolbar data-toolbar=''>
+            <S.Toolbar data-toolbar=''>
                 <Title ref={heading} tabIndex={-1}>
                     {saved ? 'Saved posts' : 'More posts'}
                 </Title>
@@ -53,7 +46,7 @@ export function PostFeed({ initial, saved }: { initial: PostPage; saved: boolean
                         }
                     }}
                 />
-            </Toolbar>
+            </S.Toolbar>
             {saved && bookmarks.ready && !posts.length && (
                 <EmptyState>
                     <Bookmark size={36} />
@@ -62,7 +55,7 @@ export function PostFeed({ initial, saved }: { initial: PostPage; saved: boolean
                     <ButtonLink href='/'>Browse posts</ButtonLink>
                 </EmptyState>
             )}
-            <Cards data-view={view} ref={cards}>
+            <S.Cards data-view={view} ref={cards}>
                 {posts.map((post, index) => (
                     <PostCard
                         key={post.id}
@@ -73,14 +66,14 @@ export function PostFeed({ initial, saved }: { initial: PostPage; saved: boolean
                     />
                 ))}
                 {loading && <PendingCards view={view} />}
-            </Cards>
+            </S.Cards>
             {loading && (
-                <Pending role='status' aria-label={saved ? 'Loading saved posts' : 'Loading more posts'}>
+                <S.Pending role='status' aria-label={saved ? 'Loading saved posts' : 'Loading more posts'}>
                     {saved ? 'Loading saved posts' : 'Loading more posts'}
-                </Pending>
+                </S.Pending>
             )}
             {!saved && (
-                <Footer>
+                <S.Footer>
                     <div role='status'>
                         {error || (page.posts.length > initial.posts.length ? page.posts.length + ' posts loaded' : '')}
                     </div>
@@ -90,7 +83,7 @@ export function PostFeed({ initial, saved }: { initial: PostPage; saved: boolean
                             <Plus size={18} />
                         </Button>
                     )}
-                </Footer>
+                </S.Footer>
             )}
         </div>
     );

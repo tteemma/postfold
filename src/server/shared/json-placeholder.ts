@@ -1,17 +1,34 @@
 import 'server-only';
 import type { ZodType } from 'zod';
 
-const origin = process.env.POSTS_ORIGIN || 'https://jsonplaceholder.typicode.com';
+const POSTS_ORIGIN = process.env.POSTS_ORIGIN || 'https://jsonplaceholder.typicode.com';
 
+const REQUEST_TIMEOUT_MS = 10_000;
+const FIRST_GET_TIMEOUT_MS = 2_500;
+const REVALIDATE_SECONDS = 300;
+
+/** Ожидаемый сбой API. Действия и страницы обрабатывают его отдельно от внутренних ошибок. */
 export class SourceError extends Error {}
 
+/** В журнал попадает только категория сбоя. Неизвестные ошибки передаём выше без подмены. */
+function classifyFailure(error: unknown, signal: AbortSignal) {
+    if (error instanceof SourceError) return error;
+    if (signal.aborted || (error instanceof Error && error.name === 'TimeoutError')) return new SourceError('Timeout');
+    if (error instanceof TypeError || error instanceof SyntaxError) return new SourceError('Network or decoding error');
+    return null;
+}
+
+/**
+ * Первая попытка GET ограничена 2,5 секундами, повтор при обрыве или таймауте
+ * использует остаток общих 10 секунд. HTTP-ошибки и несоответствие схеме не повторяем.
+ */
 async function request<T>(path: string, schema: ZodType<T>, body?: object) {
     const start = Date.now();
-    const signal = AbortSignal.timeout(10_000);
+    const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
     const method = body ? 'POST' : 'GET';
     async function attempt(deadline: AbortSignal) {
         const response = await fetch(
-            origin + path,
+            POSTS_ORIGIN + path,
             body
                 ? {
                       method,
@@ -21,7 +38,7 @@ async function request<T>(path: string, schema: ZodType<T>, body?: object) {
                       body: JSON.stringify(body),
                       signal: deadline,
                   }
-                : { signal: deadline, next: { revalidate: 300 } },
+                : { signal: deadline, next: { revalidate: REVALIDATE_SECONDS } },
         );
         if (!response.ok) {
             if (!body && response.status === 404) return null;
@@ -34,7 +51,7 @@ async function request<T>(path: string, schema: ZodType<T>, body?: object) {
 
     try {
         if (body) return await attempt(signal);
-        const first = AbortSignal.timeout(2500);
+        const first = AbortSignal.timeout(FIRST_GET_TIMEOUT_MS);
         try {
             return await attempt(first);
         } catch (error) {
@@ -43,14 +60,7 @@ async function request<T>(path: string, schema: ZodType<T>, body?: object) {
             return await attempt(signal);
         }
     } catch (error) {
-        const failure =
-            error instanceof SourceError
-                ? error
-                : signal.aborted || (error instanceof Error && error.name === 'TimeoutError')
-                  ? new SourceError('Timeout')
-                  : error instanceof TypeError || error instanceof SyntaxError
-                    ? new SourceError('Network or decoding error')
-                    : null;
+        const failure = classifyFailure(error, signal);
         console.error('JSONPlaceholder', {
             method,
             path,
@@ -61,10 +71,12 @@ async function request<T>(path: string, schema: ZodType<T>, body?: object) {
     }
 }
 
+/** Проверяет ответ по схеме. GET допускает ревалидацию через пять минут и возвращает null для 404. */
 export function readJson<T>(path: string, schema: ZodType<T>) {
     return request(path, schema);
 }
 
+/** Выполняет один POST без кэша и перенаправлений. Отсутствие подтверждения считается ошибкой. */
 export async function postJson<T>(path: string, body: object, schema: ZodType<T>) {
     const result = await request(path, schema, body);
     if (result === null) throw new SourceError('Missing write response');

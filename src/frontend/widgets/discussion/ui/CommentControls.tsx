@@ -1,52 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { ArrowDownWideNarrow, Check, ChevronDown, Funnel, X } from 'lucide-react';
 import { commentsUrl } from '@/frontend/shared/lib/routes';
 import { NavigationLink, Button, TextField } from '@/frontend/shared/ui';
-import type { Filters, Sort } from '../model/threads';
-import { Bar, Menu, Panel, Popup, Trigger } from './controls.styles';
+import { FIELDS, TOGGLES } from '../config/filters';
+import { PRESETS, readFilters, selectedLabel } from '../model/filters';
+import type { CommentControlsProps, Editor, Filters, Menu } from '../model/types';
+import * as S from './CommentControls.styles';
 
-const toggles = [
-    ['questions', 'Contains questions'],
-    ['offensive', 'Contains insults'],
-    ['mine', 'My comments'],
-] as const;
-const presets: [string, Filters][] = [
-    ['All comments', {}],
-    ['With replies', { replies: 'with' }],
-    ['Without replies', { replies: 'without' }],
-    ...toggles.map(([key, label]): [string, Filters] => [label, { [key]: true }]),
-];
-const fields = [
-    ['author', 'By author', 'Name or email'],
-    ['phrase', 'Search by phrase', 'Words in a comment'],
-    ['exclude', 'Exclude phrases', 'Separate phrases with commas'],
-] as const;
-
-type Editor = (typeof fields)[number][0] | 'subscribers' | 'multiple';
-type Props = {
-    count: number;
-    linkTo?: number;
-    sort: Sort;
-    filters: Filters;
-    subscribers: boolean;
-    onSort: (sort: Sort) => void;
-    onFilter: (filters: Filters) => void;
-};
-
-function selectedLabel(filters: Filters) {
-    const keys = Object.keys(filters);
-    if (keys.length === 0) return 'All comments';
-    if (keys.length > 1) return keys.length + ' filters';
-    const key = keys[0] as keyof Filters;
-    return (
-        presets.find(([, preset]) => preset[key] === filters[key])?.[0] ??
-        fields.find(([field]) => field === key)?.[1] ??
-        'Minimum subscribers'
-    );
-}
-
-export function CommentControls({ count, linkTo, sort, filters, subscribers, onSort, onFilter }: Props) {
-    const [menu, setMenu] = useState<'sort' | 'filter' | null>(null);
+/** Закрывает меню после выбора и возвращает клавиатурный фокус к открывшей его кнопке. */
+export function CommentControls({ count, linkTo, sort, filters, subscribers, onSort, onFilter }: CommentControlsProps) {
+    const [menu, setMenu] = useState<Menu | null>(null);
     const [editor, setEditor] = useState<Editor | null>(null);
     const bar = useRef<HTMLDivElement>(null);
     const popup = useRef<HTMLDivElement>(null);
@@ -62,7 +25,7 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
         if (!menu) return;
         popup.current?.scrollIntoView?.({ block: 'nearest' });
         function outside(e: PointerEvent) {
-            if (!bar.current?.contains(e.target as Node)) setMenu(null);
+            if (!(e.target instanceof Node) || !bar.current?.contains(e.target)) setMenu(null);
         }
         document.addEventListener('pointerdown', outside);
         return () => document.removeEventListener('pointerdown', outside);
@@ -81,21 +44,9 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
         setMenu(null);
         setEditor(value);
     }
-    function apply(e: FormEvent<HTMLFormElement>) {
+    function apply(e: SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const result: Filters = {};
-        const replies = data.get('replies');
-        if (replies === 'with' || replies === 'without') result.replies = replies;
-        for (const [flag] of toggles) {
-            if (data.has(flag)) result[flag] = true;
-        }
-        for (const [key] of fields) {
-            const text = data.get(key)?.toString().trim();
-            if (text) result[key] = text;
-        }
-        if (data.get('subscribers')) result.subscribers = Number(data.get('subscribers'));
-        select(result);
+        select(readFilters(new FormData(e.currentTarget)));
     }
     return (
         <div
@@ -106,7 +57,7 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
                 }
             }}
         >
-            <Bar
+            <S.Bar
                 ref={bar}
                 onBlur={(e) => {
                     if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenu(null);
@@ -115,8 +66,8 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
                 <h2 aria-live='polite'>
                     {linkTo ? <NavigationLink href={commentsUrl(linkTo)}>{title}</NavigationLink> : title}
                 </h2>
-                <Popup>
-                    <Trigger
+                <S.Popup>
+                    <S.Trigger
                         variant='plain'
                         ref={sortButton}
                         aria-expanded={menu === 'sort'}
@@ -124,9 +75,9 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
                     >
                         <ArrowDownWideNarrow size={20} />
                         {sort === 'top' ? 'Sort by' : 'Newest first'}
-                    </Trigger>
+                    </S.Trigger>
                     {menu === 'sort' && (
-                        <Menu ref={popup} role='group' aria-label='Sort comments'>
+                        <S.Menu ref={popup} role='group' aria-label='Sort comments'>
                             {(['top', 'newest'] as const).map((value) => (
                                 <Button
                                     variant='plain'
@@ -148,11 +99,11 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
                                     {value === sort && <Check size={17} />}
                                 </Button>
                             ))}
-                        </Menu>
+                        </S.Menu>
                     )}
-                </Popup>
-                <Popup>
-                    <Trigger
+                </S.Popup>
+                <S.Popup>
+                    <S.Trigger
                         variant='plain'
                         ref={filterButton}
                         data-filter
@@ -162,10 +113,10 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
                         <Funnel size={16} />
                         <span>{label}</span>
                         <ChevronDown size={16} />
-                    </Trigger>
+                    </S.Trigger>
                     {menu === 'filter' && (
-                        <Menu ref={popup} role='group' aria-label='Filter comments'>
-                            {presets.map(([name, value]) => (
+                        <S.Menu ref={popup} role='group' aria-label='Filter comments'>
+                            {PRESETS.map(([name, value]) => (
                                 <Button
                                     variant='plain'
                                     key={name}
@@ -176,7 +127,7 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
                                     {name === label && <Check size={17} />}
                                 </Button>
                             ))}
-                            {fields.map(([key, name]) => (
+                            {FIELDS.map(([key, name]) => (
                                 <Button
                                     variant='plain'
                                     key={key}
@@ -204,13 +155,13 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
                                 Multiple filters…
                                 {Object.keys(filters).length > 1 && <Check size={17} />}
                             </Button>
-                        </Menu>
+                        </S.Menu>
                     )}
-                </Popup>
-            </Bar>
+                </S.Popup>
+            </S.Bar>
             {editor && (
-                <Panel key={editor} onSubmit={apply}>
-                    {fields.map(
+                <S.Panel key={editor} onSubmit={apply}>
+                    {FIELDS.map(
                         ([key, name, placeholder]) =>
                             (editor === 'multiple' || editor === key) && (
                                 <TextField
@@ -247,7 +198,7 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
                                 </select>
                             </label>
                             <div>
-                                {toggles.map(([key, name]) => (
+                                {TOGGLES.map(([key, name]) => (
                                     <label key={key}>
                                         <input type='checkbox' name={key} defaultChecked={filters[key]} />
                                         {name}
@@ -262,7 +213,7 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
                             <X size={16} /> Cancel
                         </Button>
                     </div>
-                </Panel>
+                </S.Panel>
             )}
         </div>
     );

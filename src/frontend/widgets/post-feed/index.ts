@@ -1,2 +1,2 @@
 export { PostFeed } from './ui/PostFeed';
-export { FeedSkeleton } from './ui/feed-skeleton';
+export { FeedSkeleton } from './ui/FeedSkeleton';

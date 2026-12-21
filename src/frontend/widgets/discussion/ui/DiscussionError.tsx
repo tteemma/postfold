@@ -5,6 +5,7 @@ import { Button } from '@/frontend/shared/ui';
 
 import { DiscussionSkeleton } from './DiscussionSkeleton';
 
+/** Повторяет загрузку в текущем маршруте, заменяя сообщение скелетоном на время перехода. */
 export function DiscussionError() {
     const router = useRouter();
     const [pending, start] = useTransition();

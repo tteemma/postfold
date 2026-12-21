@@ -3,7 +3,7 @@ node_modules
 test-results
 playwright-report
 *.tsbuildinfo
-.env*
+**/.env*
 .DS_Store
 .git
 .taste-skill
@@ -12,3 +12,8 @@ next-env.d.ts
 .husky
 .github
 coverage
+
+.vscode/
+**/*.sqlite
+**/*.sqlite-*
+**/avatars/**/*.webp

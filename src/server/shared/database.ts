@@ -5,10 +5,15 @@ import { DatabaseSync } from 'node:sqlite';
 
 let connection: DatabaseSync | undefined;
 
+/** Один путь определяет расположение SQLite и соседнего каталога локальных фотографий. */
 export function databasePath() {
     return process.env.POSTFOLD_AUTH_DB || '.data/accounts.sqlite';
 }
 
+/**
+ * Лениво открывает общее соединение. При первом обращении создаёт отсутствующие таблицы
+ * и добавляет поле avatar_key в старые базы. Перенос самих BLOB выполняет migrateAvatars.
+ */
 export function database() {
     if (connection) return connection;
     const path = databasePath();

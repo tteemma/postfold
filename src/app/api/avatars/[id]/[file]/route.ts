@@ -1,5 +1,6 @@
 import { readAvatar } from '@/server/avatars';
 
+/** Проверяет актуальность ключа на сервере. Кэш может хранить ранее полученную версию до часа. */
 export async function GET(_request: Request, context: RouteContext<'/api/avatars/[id]/[file]'>) {
     const { id, file } = await context.params;
     const headers = { 'Cache-Control': 'no-store' };

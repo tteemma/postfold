@@ -1,5 +1,8 @@
-let preview: { id: number; src: string } | undefined;
+import type { CoverPreview } from '../model/types';
 
+let preview: CoverPreview | undefined;
+
+/** Сбрасывает старую копию даже при недоступном canvas или незагруженной картинке. */
 export function rememberPreview(id: number, image: HTMLImageElement | null) {
     preview = undefined;
     if (!image?.naturalWidth) return;
@@ -15,6 +18,7 @@ export function rememberPreview(id: number, image: HTMLImageElement | null) {
     } catch {}
 }
 
+/** Не подставляет копию от другого поста при прямой навигации. */
 export function previewFor(id: number) {
     return preview?.id === id ? preview.src : undefined;
 }

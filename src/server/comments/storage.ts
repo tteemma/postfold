@@ -2,18 +2,16 @@ import 'server-only';
 import { avatarUrl } from '../avatars';
 import type { Account, CommentData } from '@/shared/contracts';
 import { database } from '../shared/database';
-import { findComments } from './repository';
+import { publicationFor } from './publication';
 
-export async function validParent(postId: number, key: string) {
-    const [source, raw] = key.split('-');
-    const id = Number(raw);
-    if (!Number.isSafeInteger(id)) return false;
-    if (source === 'remote') return (await findComments(postId))?.some((comment) => comment.id === id);
+/** Поиск в пределах поста исключает ответы на ответы и перенос веток между постами. */
+export function hasLocalRoot(postId: number, id: number) {
     return !!database()
         .prepare('SELECT 1 FROM comments WHERE post_id=? AND id=? AND parent_key IS NULL')
         .get(postId, id);
 }
 
+/** ID ответа API может повторяться. Для веток и ссылок используем только новый ID SQLite. */
 export function saveComment(postId: number, author: Account, confirmed: CommentData, parentKey?: string): CommentData {
     const result = database()
         .prepare('INSERT INTO comments(post_id,account_id,parent_key,body) VALUES (?,?,?,?)')
@@ -26,6 +24,10 @@ export function saveComment(postId: number, author: Account, confirmed: CommentD
     };
 }
 
+/**
+ * Восстанавливает локальные комментарии и ответы в порядке записи.
+ * JOIN подставляет актуальный профиль автора, не извлекая регистрационный email.
+ */
 export function storedComments(postId: number): CommentData[] {
     const rows = database()
         .prepare(
@@ -47,9 +49,7 @@ export function storedComments(postId: number): CommentData[] {
         }
         return {
             id: Number(row.id),
-            body: String(row.body),
-            name: author.name,
-            email: `reader-${id}@example.invalid`,
+            ...publicationFor(author, String(row.body)),
             author,
             parentKey: row.parent_key === null ? undefined : String(row.parent_key),
         };

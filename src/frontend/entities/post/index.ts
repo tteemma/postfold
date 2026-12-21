@@ -1,2 +1,2 @@
-export { Cover, CoverSkeleton } from './ui/cover';
-export { PostCard, PostCardSkeleton } from './ui/post-card';
+export { Cover, CoverSkeleton } from './ui/Cover';
+export { PostCard, PostCardSkeleton } from './ui/PostCard';

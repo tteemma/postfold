@@ -1,2 +1,3 @@
-export { BookmarksProvider, useBookmarks } from './model';
-export { BookmarkButton } from './ui/bookmark-button';
+export { BookmarksProvider } from './ui/BookmarksProvider';
+export { useBookmarks } from './model/useBookmarks';
+export { BookmarkButton } from './ui/BookmarkButton';

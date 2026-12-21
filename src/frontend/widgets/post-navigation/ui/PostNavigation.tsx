@@ -1,27 +1,16 @@
 'use client';
-import styled from '@emotion/styled';
+
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BookmarkButton } from '@/frontend/features/bookmark-post';
-import type { Post } from '@/shared/contracts';
 import { postUrl } from '@/frontend/shared/lib/routes';
 import { NavigationLink } from '@/frontend/shared/ui';
+import type { PostNavigationProps } from '../model/types';
+import * as S from './PostNavigation.styles';
 
-type Neighbors = { previous: number | null; next: number | null };
-
-export function PostNavigation({
-    post,
-    neighbors,
-}:
-    | {
-          post?: never;
-          neighbors: Neighbors;
-      }
-    | {
-          post: Post;
-          neighbors?: never;
-      }) {
+/** Переключает статьи в каталоге или возвращает из обсуждения к его статье. */
+export function PostNavigation({ post, neighbors }: PostNavigationProps) {
     return (
-        <Row aria-label='Post navigation'>
+        <S.Row aria-label='Post navigation'>
             {neighbors ? (
                 <>
                     <NavigationLink href='/'>
@@ -61,40 +50,6 @@ export function PostNavigation({
                     <BookmarkButton post={post} labelled />
                 </>
             )}
-        </Row>
+        </S.Row>
     );
 }
-
-const Row = styled.nav`
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 18px;
-    div {
-        display: flex;
-        gap: 22px;
-    }
-    a {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        color: var(--muted);
-        font-size: 15px;
-        font-weight: 500;
-        min-height: 42px;
-    }
-    a:hover {
-        color: var(--ink);
-    }
-    @media (max-width: 480px) {
-        margin-bottom: 12px;
-        div {
-            gap: 14px;
-        }
-        a {
-            font-size: 14px;
-            gap: 3px;
-        }
-    }
-`;

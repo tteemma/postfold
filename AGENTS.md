@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Соглашения Postfold
+
+- Соблюдайте [границы FSD и публичные импорты](CONTRIBUTING.md#архитектура). Внутри слайса используйте относительные пути.
+- Не описывайте объектные Props inline. Типы живут в `model/types.ts` или `ComponentName.types.ts`, серверные контракты остаются внутри модуля.
+- Храните стили Emotion в `ComponentName.styles.ts` и подключайте локальные элементы через `import * as S`. Не переносите серверную страницу на клиент ради стилей.
+- Документируйте публичные контракты и поля на русском языке, включая семантику отсутствующих значений.
+- При рефакторинге сохраняйте поведение, внешний вид и совместимость данных. Проверяйте изменения тестами с изолированной БД и хранилищем. Не ослабляйте CI, хуки или утверждения тестов. См. [порядок проверок](CONTRIBUTING.md#проверки).

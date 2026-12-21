@@ -1,8 +1,10 @@
-import { CoverSourceError, requestFailed } from './source-error';
 import 'server-only';
+import { CoverSourceError, requestFailed } from './source-error';
 import sources from './sources.json';
+import type { CoverSource } from './types';
 
-export async function readPhoto(index: number, signal: AbortSignal) {
+/** Загружает URL из фиксированного каталога с суточной ревалидацией. HTTP 404 возвращает null. */
+export async function readPhoto(index: number, signal: AbortSignal): Promise<CoverSource | null> {
     const response = await fetch(sources[index], {
         signal,
         next: { revalidate: 86400 },

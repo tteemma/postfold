@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { AccountContext } from '@/frontend/entities/account';
 import { publish } from '@/server/comments/actions';
 
-import { DiscussionProvider } from '../model/activity';
+import { DiscussionProvider } from './DiscussionProvider';
 import { Discussion } from './Discussion';
 import { DiscussionSkeleton } from './DiscussionSkeleton';
 
@@ -215,4 +215,26 @@ test('switching accounts hides personal activity and clears unsent drafts', asyn
     expect(screen.getByLabelText('Comment')).toHaveValue('');
     rerender(view(1));
     expect(like()).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a zero subscriber threshold includes known zeroes and excludes missing counts', async () => {
+    const user = userEvent.setup();
+    const known = { ...previous, id: 13, body: 'Known subscriber count', subscribers: 0 };
+    render(
+        <AccountContext value={{ account, openAuth, openProfile: vi.fn() }}>
+            <DiscussionProvider>
+                <Discussion id={9} comments={[previous, known]} />
+            </DiscussionProvider>
+        </AccountContext>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'All comments' }));
+    await user.click(screen.getByRole('button', { name: 'Minimum subscribers…' }));
+    await user.type(screen.getByRole('spinbutton', { name: 'Minimum subscribers' }), '0');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(screen.getByText('Showing 1 of 2 threads')).toBeVisible();
+    expect(screen.getByText(known.body)).toBeVisible();
+    expect(screen.queryByText(previous.body)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Minimum subscribers' })).toHaveFocus();
 });

@@ -1,9 +1,11 @@
-import { requestFailed } from './source-error';
 import 'server-only';
+import { requestFailed } from './source-error';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { objectStore } from '../shared/s3';
+import type { CoverSource } from './types';
 
-export async function readObject(bucket: string, index: number, signal: AbortSignal) {
+/** Получает объект из каталога covers. Только отсутствие ключа считается пропущенной обложкой. */
+export async function readObject(bucket: string, index: number, signal: AbortSignal): Promise<CoverSource | null> {
     const object = await objectStore()
         .send(new GetObjectCommand({ Bucket: bucket, Key: `covers/${index + 1}.webp` }), { abortSignal: signal })
         .catch((error: unknown) => {

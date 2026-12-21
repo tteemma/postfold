@@ -1,11 +1,14 @@
 import 'server-only';
 import { database } from '../shared/database';
 import { discardImage, readImage, storeImage, validKey } from './storage';
+import type { ProfileImage } from './types';
 
+/** Некорректный или отсутствующий ключ SQLite не попадает в публичный URL. */
 export function avatarUrl(id: number, key: unknown) {
     return typeof key === 'string' && validKey(key, id) ? '/api/' + key : undefined;
 }
 
+/** Читает версию, на которую сейчас ссылается аккаунт. Ошибку хранилища отличаем от отсутствия ссылки. */
 export async function readAvatar(id: number, file: string) {
     const key = `avatars/${id}/${file}`;
     if (!validKey(key, id) || !database().prepare('SELECT 1 FROM accounts WHERE id=? AND avatar_key=?').get(id, key))
@@ -13,6 +16,10 @@ export async function readAvatar(id: number, file: string) {
     return readImage(key);
 }
 
+/**
+ * Запись и проверку файла завершаем до захвата блокировки SQLite. Внутри транзакции apply
+ * синхронно обновляет ссылки. При ошибке откатываем БД и пытаемся убрать новый объект.
+ */
 async function commitImage(id: number, image: Buffer | null, apply: (key: string | null) => void) {
     const db = database();
     const key = image ? await storeImage(id, image) : null;
@@ -27,7 +34,11 @@ async function commitImage(id: number, image: Buffer | null, apply: (key: string
     }
 }
 
-export async function saveProfile(id: number, name: string, image: Buffer | null | undefined) {
+/**
+ * При undefined меняется только имя. null удаляет ссылку, Buffer задаёт новую фотографию.
+ * Старый объект можно удалять только после фиксации изменения ссылки в SQLite.
+ */
+export async function saveProfile(id: number, name: string, image: ProfileImage) {
     const db = database();
     if (image === undefined) {
         db.prepare('UPDATE accounts SET name=? WHERE id=?').run(name, id);
@@ -43,6 +54,11 @@ export async function saveProfile(id: number, name: string, image: Buffer | null
     if (typeof previous === 'string') await discardImage(previous, id);
 }
 
+/**
+ * Переносит прежние BLOB по одному. Удаление исходных байтов и замена пустого ключа
+ * фиксируются вместе. При конфликте транзакция откатывается, а ранее перенесённые
+ * записи не требуют повтора. Таблицу удаляем, только когда в ней не осталось строк.
+ */
 export async function migrateAvatars() {
     const db = database();
     if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='avatars'").get()) return;

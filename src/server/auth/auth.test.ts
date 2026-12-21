@@ -39,7 +39,8 @@ test('registration, session rotation, logout and case-insensitive login', async 
         expect.any(String),
         expect.objectContaining({ secure: true, httpOnly: true, sameSite: 'lax' }),
     );
-    const first = jar.get('postfold_session')!;
+    const first = jar.get('postfold_session');
+    expect.assert(first);
     expect(await getAccount()).toEqual({ id: 1, name: 'Reader' });
     expect(database().prepare('SELECT digest FROM sessions').get()?.digest).not.toBe(first);
     expect((await submit()).error).toBeTruthy();
