@@ -11,6 +11,10 @@ const Switch = styled.div`
   background: var(--wash);
   border-radius: 13px;
   button {
+    transition:
+      color var(--fast),
+      background-color var(--fast),
+      box-shadow var(--fast);
     width: 41px;
     height: 36px;
     color: var(--muted);
@@ -19,7 +23,7 @@ const Switch = styled.div`
   button[aria-pressed="true"] {
     background: var(--paper);
     color: var(--ink);
-    box-shadow: 0 1px 5px #18191c21;
+    box-shadow: var(--shadow-control);
   }
 `;
 

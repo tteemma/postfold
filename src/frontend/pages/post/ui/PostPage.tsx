@@ -50,7 +50,7 @@ export async function PostPage({ id }: { id: number }) {
           Author {post.userId}
           <span aria-hidden="true">·</span>Post {post.id}
         </Byline>
-        <Cover key={id} id={id} reader />
+        <Cover id={id} variant="reader" />
         <p>{post.body}</p>
         <PostActions post={post} />
       </Reader>

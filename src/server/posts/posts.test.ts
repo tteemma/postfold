@@ -25,7 +25,10 @@ const posts = Array.from({ length: 13 }, (_, i) => ({
 test("the thirteenth post signals another page but is not included", async () => {
   const fetch = vi.fn().mockResolvedValue(Response.json(posts));
   vi.stubGlobal("fetch", fetch);
-  expect(await loadMore(12)).toEqual({ posts: posts.slice(0, 12), more: true });
+  expect(await loadMore(12)).toEqual({
+    status: "ok",
+    page: { posts: posts.slice(0, 12), more: true },
+  });
   expect(fetch).toHaveBeenCalledWith(
     expect.stringMatching(/\/posts\?_start=12&_limit=13$/),
     expect.anything(),
@@ -41,8 +44,8 @@ test("a final page of exactly twelve posts hides Show More", async () => {
 test("invalid offsets are rejected before any network call", async () => {
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
-  expect(await loadMore(-1)).toBeNull();
-  expect(await loadMore(2.5)).toBeNull();
+  expect(await loadMore(-1)).toEqual({ status: "invalid" });
+  expect(await loadMore(2.5)).toEqual({ status: "invalid" });
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -56,7 +59,7 @@ test("an unknown post becomes a route-level 404", async () => {
 
 test("malformed data is reported as a failed page, not the end of the feed", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([{ id: 1 }])));
-  expect(await loadMore(0)).toBeNull();
+  expect(await loadMore(0)).toEqual({ status: "unavailable" });
 });
 
 test("navigation uses the adjacent records in a three-post window", async () => {

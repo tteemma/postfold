@@ -7,6 +7,14 @@ export const Card = styled.div`
     display: block;
     border-radius: var(--radius);
   }
+  @media (prefers-reduced-motion: no-preference) {
+    a {
+      transition: transform var(--fast) var(--ease-out);
+    }
+    a:active {
+      transform: scale(0.99);
+    }
+  }
   > button {
     position: absolute;
     top: 14px;
@@ -18,6 +26,15 @@ export const Card = styled.div`
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+  }
+  .copy p[aria-busy="true"] {
+    position: relative;
+    color: transparent;
+    > span {
+      position: absolute;
+      inset: 0;
+      opacity: 0.72;
+    }
   }
   .copy p {
     color: var(--muted);
@@ -34,11 +51,15 @@ export const Card = styled.div`
     font-weight: 650;
     letter-spacing: -0.03em;
   }
+  &[aria-hidden] .copy {
+    display: grid;
+    gap: 10px;
+  }
   &.grid .copy {
     padding: 19px 2px 0;
   }
   &.list {
-    a {
+    .card-body {
       display: grid;
       grid-template-columns: 22% 1fr;
       align-items: center;
@@ -66,20 +87,11 @@ export const Card = styled.div`
       min-height: clamp(400px, 35vw, 454px);
       padding: clamp(30px, 3vw, 42px) clamp(32px, 4.4vw, 64px);
     }
-    .cover,
     a:after {
       position: absolute;
       inset: 0;
       aspect-ratio: auto;
       z-index: -1;
-    }
-    .cover {
-      background: #262d2a;
-    }
-    img {
-      object-position: center 67%;
-    }
-    a:after {
       content: "";
       background: linear-gradient(
         90deg,
@@ -127,15 +139,18 @@ export const Card = styled.div`
       margin-top: 28px;
     }
   }
-  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-    img {
-      transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
-    }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
     .read svg {
-      transition: transform 0.2s;
+      transition: transform var(--settle) var(--ease-out);
     }
-    a:hover img {
-      transform: scale(1.035);
+    a:hover {
+      --photo-scale: 1.035;
+    }
+    h2 {
+      transition: color var(--fast);
+    }
+    a:hover h2 {
+      color: color-mix(in srgb, var(--ink) 76%, var(--accent));
     }
     a:hover .read svg {
       transform: translateX(3px);
@@ -145,13 +160,10 @@ export const Card = styled.div`
     &.featured .copy {
       width: 63%;
     }
-    &.list a {
+    &.list .card-body {
       grid-template-columns: 27% 1fr;
       gap: 20px;
       padding-right: 54px;
-    }
-    &.list .cover {
-      aspect-ratio: 1.3;
     }
   }
   @media (max-width: 700px) {
@@ -159,14 +171,10 @@ export const Card = styled.div`
       padding-top: 16px;
     }
     &.list {
-      a {
+      .card-body {
         grid-template-columns: 27% minmax(0, 1fr);
         gap: 12px;
         padding-right: 45px;
-      }
-      .cover {
-        aspect-ratio: 1;
-        border-radius: 12px;
       }
       h2 {
         font-size: 18px;
@@ -187,13 +195,6 @@ export const Card = styled.div`
       .copy {
         width: 100%;
         padding-top: 154px;
-      }
-      img {
-        object-position: 68% 90%;
-      }
-      .cover {
-        height: 230px;
-        mask-image: linear-gradient(black 55%, transparent);
       }
       a:after {
         display: none;

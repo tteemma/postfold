@@ -15,7 +15,10 @@ test("Show More keeps posts on failure and retries from the same offset", async 
   const last = { ...posts[0], id: 13 };
   vi.mocked(loadMore)
     .mockRejectedValueOnce(new Error("Offline"))
-    .mockResolvedValueOnce({ posts: [last], more: false });
+    .mockResolvedValueOnce({
+      status: "ok",
+      page: { posts: [last], more: false },
+    });
   const { result } = renderHook(() => useFeed({ posts, more: true }));
   await act(() => result.current.more());
   expect(result.current.page).toEqual({ posts, more: true });

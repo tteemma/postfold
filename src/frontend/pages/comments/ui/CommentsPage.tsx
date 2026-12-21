@@ -11,7 +11,7 @@ export async function CommentsPage({ id }: { id: number }) {
     <Thread>
       <PostNavigation post={post} />
       <Subject>
-        <Cover id={id} eager />
+        <Cover id={id} variant="discussion" />
         <h1>{post.title}</h1>
       </Subject>
       <Discussion key={id} id={id} comments={comments} />

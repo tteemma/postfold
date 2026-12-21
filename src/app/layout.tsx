@@ -6,6 +6,7 @@ import "@/frontend/shared/motion/tokens.css";
 import { EmotionRegistry } from "./_providers/emotion-registry";
 import { BookmarksProvider } from "@/frontend/features/bookmark-post";
 import { DiscussionProvider } from "@/frontend/widgets/discussion";
+import { FeedTransition } from "./_providers/feed-transition";
 import { NavigationProvider } from "@/frontend/shared/ui";
 import { Header } from "@/frontend/widgets/header";
 
@@ -38,7 +39,7 @@ export default async function Layout({
                 <Header />
                 <main>
                   <DiscussionProvider>
-                    {children}
+                    <FeedTransition>{children}</FeedTransition>
                   </DiscussionProvider>
                 </main>
               </AccountProvider>

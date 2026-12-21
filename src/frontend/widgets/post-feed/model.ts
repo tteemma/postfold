@@ -16,7 +16,6 @@ export function useFeed(initial: PostPage) {
           localStorage.getItem("postfold-view") === "list" ? "list" : "grid",
         );
       } catch {
-        /* Default to grid. */
       }
     }
     read();
@@ -29,16 +28,20 @@ export function useFeed(initial: PostPage) {
     try {
       localStorage.setItem("postfold-view", next);
     } catch {
-      /* Keep the current view in memory. */
     }
   }
   async function more() {
     if (pending || !page.more) return;
     setPending(true);
     setError("");
-    const next = await loadMore(page.posts.length).catch(() => null);
-    if (next)
-      setPage({ posts: [...page.posts, ...next.posts], more: next.more });
+    const next = await loadMore(page.posts.length).catch(
+      () => ({ status: "offline" }) as const,
+    );
+    if (next.status === "ok")
+      setPage({
+        posts: [...page.posts, ...next.page.posts],
+        more: next.page.more,
+      });
     else setError("Couldn’t load posts. Try again.");
     setPending(false);
   }

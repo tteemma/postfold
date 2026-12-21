@@ -10,47 +10,15 @@ import {
 import { PostCard } from "@/frontend/entities/post";
 import { Button, ButtonLink, EmptyState } from "@/frontend/shared/ui";
 import { ViewSwitch } from "./view-switch";
+import { useFeedMotion } from "./use-feed-motion";
+import { Toolbar, Cards, Pending, PendingCards } from "./feed-skeleton";
 import { useFeed } from "../model";
 
-const Toolbar = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 42px 0 24px;
-  h1,
-  h2 {
-    font-size: clamp(26px, 2.8vw, 34px);
-    letter-spacing: -0.035em;
-    font-weight: 630;
-  }
-  @media (max-width: 700px) {
-    margin: 28px 0 18px;
-  }
-  .saved-feed & {
-    margin-top: 12px;
-  }
-`;
-const Cards = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 40px 26px;
-  @media (max-width: 960px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 36px 20px;
-  }
-  @media (max-width: 640px) {
-    grid-template-columns: 100%;
-  }
-  &[data-view="list"] {
-    grid-template-columns: 100%;
-    gap: 22px;
-  }
-`;
 const Footer = styled.div`
   margin: 36px auto 0;
   color: var(--muted);
   text-align: center;
+  overflow-anchor: none;
   button {
     margin: 18px auto 0;
   }
@@ -69,17 +37,23 @@ export function PostFeed({
   const [lead, ...rest] = page.posts;
   const posts = saved ? bookmarks.posts : rest;
   const heading = useRef<HTMLHeadingElement>(null);
-  const cards = useRef<HTMLDivElement>(null);
+  const { root, cards, capture } = useFeedMotion(view, posts.length, saved);
+  const loading = pending || (saved && !bookmarks.ready);
   const Title = saved || !lead ? "h1" : "h2";
 
   function onRemoved(index: number) {
+    capture();
     const buttons = cards.current?.querySelectorAll("button");
     const target =
       buttons?.[index + 1] ?? buttons?.[index - 1] ?? heading.current;
     target?.focus({ preventScroll: true });
   }
   return (
-    <div className={saved ? "saved-feed" : "feed"}>
+    <div
+      data-stream="feed"
+      ref={root}
+      className={saved ? "saved-feed" : "feed"}
+    >
       {!saved && lead && (
         <PostCard
           post={lead}
@@ -87,11 +61,19 @@ export function PostFeed({
           action={<BookmarkButton post={lead} />}
         />
       )}
-      <Toolbar>
+      <Toolbar data-toolbar="">
         <Title ref={heading} tabIndex={-1}>
           {saved ? "Saved posts" : "More posts"}
         </Title>
-        <ViewSwitch view={view} onChange={changeView} />
+        <ViewSwitch
+          view={view}
+          onChange={(next) => {
+            if (view !== next) {
+              capture();
+              changeView(next);
+            }
+          }}
+        />
       </Toolbar>
       {saved && bookmarks.ready && !posts.length && (
         <EmptyState>
@@ -116,7 +98,16 @@ export function PostFeed({
             }
           />
         ))}
+        {loading && <PendingCards view={view} />}
       </Cards>
+      {loading && (
+        <Pending
+          role="status"
+          aria-label={saved ? "Loading saved posts" : "Loading more posts"}
+        >
+          {saved ? "Loading saved posts" : "Loading more posts"}
+        </Pending>
+      )}
       {!saved && (
         <Footer>
           <div role="status">
@@ -125,9 +116,9 @@ export function PostFeed({
                 ? page.posts.length + " posts loaded"
                 : "")}
           </div>
-          {page.more && (
-            <Button disabled={!ready || pending} onClick={more}>
-              {pending ? "Loading…" : "Show More"}
+          {page.more && !pending && (
+            <Button disabled={!ready} onClick={more}>
+              Show More
               <Plus size={18} />
             </Button>
           )}

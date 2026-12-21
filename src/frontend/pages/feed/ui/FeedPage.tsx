@@ -1,7 +1,16 @@
+import { Suspense } from "react";
 import { pageOfPosts } from "@/server/posts";
-import { PostFeed } from "@/frontend/widgets/post-feed";
+import { PostFeed, FeedSkeleton } from "@/frontend/widgets/post-feed";
 
-export async function FeedPage({ saved }: { saved: boolean }) {
-  const initial = saved ? { posts: [], more: false } : await pageOfPosts(0);
-  return <PostFeed key={String(saved)} saved={saved} initial={initial} />;
+async function LatestPosts() {
+  return <PostFeed saved={false} initial={await pageOfPosts(0)} />;
+}
+
+export function FeedPage({ saved }: { saved: boolean }) {
+  if (saved) return <PostFeed saved initial={{ posts: [], more: false }} />;
+  return (
+    <Suspense fallback={<FeedSkeleton />}>
+      <LatestPosts />
+    </Suspense>
+  );
 }
