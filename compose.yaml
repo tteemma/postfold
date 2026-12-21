@@ -26,11 +26,14 @@ services:
       seed:
         condition: service_completed_successfully
     networks: [media, default]
+    volumes:
+      - accounts:/app/.data
     ports:
       - "127.0.0.1:${POSTFOLD_PORT:-3000}:3000"
 
 volumes:
   covers:
+  accounts:
 networks:
   media:
     internal: true

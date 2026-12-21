@@ -8,3 +8,4 @@ playwright-report
 .git
 .taste-skill
 next-env.d.ts
+.data/
