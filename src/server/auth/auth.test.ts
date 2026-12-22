@@ -24,7 +24,9 @@ vi.mock('next/headers', () => ({
 
 beforeEach(() => {
     vi.stubEnv('POSTFOLD_AUTH_DB', ':memory:');
-    database().exec('DELETE FROM sessions; DELETE FROM accounts; DELETE FROM attempts;');
+    vi.stubEnv('POSTFOLD_EMAIL_VERIFICATION', undefined);
+    database().exec('DELETE FROM sessions; DELETE FROM accounts; DELETE FROM registrations; DELETE FROM attempts;');
+    mail.mockClear();
     jar.clear();
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -42,39 +44,62 @@ async function submit(intent = 'register', password = 'one long test passphrase'
     return { error: await confirmRegistration(mail.mock.calls.at(-1)?.[1], password) };
 }
 
-test('registration, session rotation, logout and case-insensitive login', async () => {
-    expect(await getAccount()).toBeNull();
-    const password = 'Test0008';
-    expect(await submit('register', password)).toEqual({ error: '' });
-    for (const name of [ACCESS, REFRESH])
-        expect(set).toHaveBeenCalledWith(
-            name,
-            expect.any(String),
-            expect.objectContaining({ secure: true, httpOnly: true, sameSite: 'lax' }),
-        );
-    const first = jar.get(ACCESS);
-    expect.assert(first);
-    expect(await getAccount()).toEqual({ id: 1, name: 'Reader' });
-    const refresh = jar.get(REFRESH);
-    expect.assert(refresh);
-    expect(database().prepare('SELECT digest, access_digest FROM sessions').get()).toEqual({
-        digest: digest(refresh),
-        access_digest: digest(first),
-    });
-    expect((await submit('register', password)).error).toBeTruthy();
+test.each([undefined, 'false', 'true'])(
+    'registration, session rotation, logout and case-insensitive login (verification=%s)',
+    async (mode) => {
+        vi.stubEnv('POSTFOLD_EMAIL_VERIFICATION', mode);
+        expect(await getAccount()).toBeNull();
+        const password = 'Test0008';
+        expect(await submit('register', password)).toEqual({ error: '' });
+        for (const name of [ACCESS, REFRESH])
+            expect(set).toHaveBeenCalledWith(
+                name,
+                expect.any(String),
+                expect.objectContaining({ secure: true, httpOnly: true, sameSite: 'lax' }),
+            );
+        const first = jar.get(ACCESS);
+        expect.assert(first);
+        expect(await getAccount()).toEqual({ id: 1, name: 'Reader' });
+        const refresh = jar.get(REFRESH);
+        expect.assert(refresh);
+        expect(database().prepare('SELECT digest, access_digest FROM sessions').get()).toEqual({
+            digest: digest(refresh),
+            access_digest: digest(first),
+        });
+        expect((await submit('register', password)).error).toBeTruthy();
+        await logout();
+        expect(rotate(undefined, refresh)).toBeUndefined();
+        jar.set(ACCESS, first);
+        expect(await getAccount()).toBeNull();
+        expect((await submit('login', 'a wrong password')).error).toBeTruthy();
+        expect(await getAccount()).toBeNull();
+        expect(await submit('login', password, 'reader@example.org')).toEqual({
+            error: '',
+        });
+        expect(jar.get(ACCESS)).not.toEqual(first);
+        expect(await getAccount()).toEqual({ id: 1, name: 'Reader' });
+        database().exec('UPDATE sessions SET expires=0');
+        expect(await getAccount()).toBeNull();
+    },
+);
+
+test('по умолчанию регистрация сразу создаёт сессию без заявки и не заменяет занятый аккаунт', async () => {
+    expect(await submit()).toEqual({ error: '' });
+    expect(await getAccount()).toMatchObject({ name: 'Reader' });
     await logout();
-    expect(rotate(undefined, refresh)).toBeUndefined();
-    jar.set(ACCESS, first);
+    expect((await submit('register', 'different password', 'reader@example.org')).error).toBeTruthy();
     expect(await getAccount()).toBeNull();
-    expect((await submit('login', 'a wrong password')).error).toBeTruthy();
-    expect(await getAccount()).toBeNull();
-    expect(await submit('login', password, 'reader@example.org')).toEqual({
-        error: '',
-    });
-    expect(jar.get(ACCESS)).not.toEqual(first);
-    expect(await getAccount()).toEqual({ id: 1, name: 'Reader' });
-    database().exec('UPDATE sessions SET expires=0');
-    expect(await getAccount()).toBeNull();
+    expect(mail).not.toHaveBeenCalled();
+    expect(database().prepare('SELECT 1 FROM registrations').get()).toBeUndefined();
+    vi.stubEnv('POSTFOLD_EMAIL_VERIFICATION', 'true');
+    expect(await submit('login')).toEqual({ error: '' });
+});
+
+test('неизвестное значение флага не отключает проверку молча', async () => {
+    vi.stubEnv('POSTFOLD_EMAIL_VERIFICATION', 'treu');
+    expect((await submit()).error).toBeTruthy();
+    expect(mail).not.toHaveBeenCalled();
+    expect(database().prepare('SELECT 1 FROM accounts').get()).toBeUndefined();
 });
 
 test('invalid input and throttled requests create no accounts', async () => {
@@ -264,6 +289,7 @@ test('ошибочные загрузки расходуют отдельный 
 });
 
 test('повторная заявка заменяет токен, GET не нужен, параллельное погашение однократно', async () => {
+    vi.stubEnv('POSTFOLD_EMAIL_VERIFICATION', 'true');
     const form = new FormData();
     const password = 'one long test passphrase';
     for (const [key, value] of Object.entries({
@@ -278,6 +304,10 @@ test('повторная заявка заменяет токен, GET не ну
     expect(first.notice).toBeTruthy();
     const token = () => String(mail.mock.calls.at(-1)?.[1]);
     const old = token();
+    vi.stubEnv('POSTFOLD_EMAIL_VERIFICATION', 'false');
+    expect(await confirmRegistration(old, password)).toBeTruthy();
+    expect(await getAccount()).toBeNull();
+    vi.stubEnv('POSTFOLD_EMAIL_VERIFICATION', 'true');
     expect(await request()).toEqual(first);
     expect(await getAccount()).toBeNull();
     expect(await confirmRegistration(old, password)).toBeTruthy();
@@ -294,6 +324,7 @@ test('повторная заявка заменяет токен, GET не ну
 });
 
 test('истёкшая заявка и ошибка SMTP не создают сессию', async () => {
+    vi.stubEnv('POSTFOLD_EMAIL_VERIFICATION', 'true');
     const form = new FormData();
     const password = 'one long test passphrase';
     for (const [key, value] of Object.entries({

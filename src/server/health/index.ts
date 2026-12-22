@@ -1,5 +1,5 @@
 import 'server-only';
-import { mailConfig } from '../shared/config';
+import { emailVerificationEnabled, mailConfig, publicUrl } from '../shared/config';
 import { assertSessionConfig } from '../auth';
 import { database } from '../shared/database';
 
@@ -15,7 +15,8 @@ export function isReady(requestId: string) {
     let stage = 'configuration';
     try {
         assertSessionConfig();
-        if (process.env.POSTFOLD_ENV === 'production' || process.env.POSTFOLD_PUBLIC_URL) mailConfig();
+        if (emailVerificationEnabled()) mailConfig();
+        else if (process.env.POSTFOLD_ENV === 'production' || process.env.POSTFOLD_PUBLIC_URL) publicUrl();
         checkEndpoint(process.env.POSTS_ORIGIN);
         checkEndpoint(process.env.S3_ENDPOINT);
         if (process.env.S3_ENDPOINT && !process.env.S3_BUCKET?.trim()) throw new Error('Missing bucket');

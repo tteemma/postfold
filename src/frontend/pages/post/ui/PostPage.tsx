@@ -2,8 +2,10 @@ import { getTranslations } from 'next-intl/server';
 import type { PostPageProps } from '../model/types';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { UserRound } from 'lucide-react';
+import { ArrowRight, UserRound } from 'lucide-react';
 import { getReader } from '@/server/posts';
+import { commentsUrl } from '@/frontend/shared/lib/routes';
+import { ButtonLink } from '@/frontend/shared/ui';
 import { BookmarkButton } from '@/frontend/features/bookmark-post';
 import { PostNavigation, PostSwitcher } from '@/frontend/widgets/post-navigation';
 import { getComments } from '@/server/comments';
@@ -47,6 +49,11 @@ export async function PostPage({ id, saved }: PostPageProps) {
                             </S.Byline>
                             <PostSwitcher id={id} neighbors={neighbors} saved={saved} position={reader.position} />
                             <p>{post.body}</p>
+                            <div>
+                                <ButtonLink href={commentsUrl(id, saved)}>
+                                    {t('Post.viewComments')} <ArrowRight size={18} aria-hidden='true' />
+                                </ButtonLink>
+                            </div>
                         </>
                     ) : (
                         <>

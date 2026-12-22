@@ -41,6 +41,10 @@ test.describe('Russian interface', () => {
         await expect(page.locator('.card')).toHaveCount(1);
         await page.getByRole('link', { name: /Post title 1/ }).click();
         await expect(page.getByText('Пост 1', { exact: true })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Открыть комментарии' })).toHaveAttribute(
+            'href',
+            '/post-1-comments?saved=1',
+        );
         await page.getByRole('link', { name: '5 комментариев' }).click();
         await expect(page).toHaveURL(/\/post-1-comments\?saved=1$/);
         await expect(page.getByRole('link', { name: 'К посту' })).toBeVisible();

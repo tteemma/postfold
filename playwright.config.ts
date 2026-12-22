@@ -22,6 +22,7 @@ export default defineConfig({
                   env: {
                       POSTFOLD_E2E: '1',
                       POSTFOLD_PUBLIC_URL: 'http://localhost:3215',
+                      POSTFOLD_EMAIL_VERIFICATION: process.env.POSTFOLD_EMAIL_VERIFICATION ?? 'true',
                       SMTP_HOST: '127.0.0.1',
                       SMTP_PORT: '3218',
                       POSTFOLD_JWT_SECRET: randomBytes(32).toString('hex'),

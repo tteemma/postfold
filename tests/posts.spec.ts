@@ -220,7 +220,9 @@ test('compact reader, author and navigation at both ends of the feed', async ({ 
     await expect(page.locator('article p')).toHaveCSS('white-space', 'normal');
     const cover = page.locator('article [data-variant="reader"]');
     expect((await cover.boundingBox())!.height).toBeLessThanOrEqual(190);
-    await expect(page.getByText('View comments')).toHaveCount(0);
+    const comments = page.getByRole('article').getByRole('link', { name: 'View comments' });
+    await expect(comments).toBeVisible();
+    await expect(comments).toHaveAttribute('href', '/post-8-comments');
     await expect(page.getByRole('button', { name: 'Save post 8' })).toBeInViewport();
     const next = page.getByRole('link', { name: 'Next post' });
     const previous = page.getByRole('link', { name: 'Previous post' });
@@ -228,6 +230,9 @@ test('compact reader, author and navigation at both ends of the feed', async ({ 
     await expect(page).toHaveURL(/\/post-9$/);
     await previous.click();
     await expect(page).toHaveURL(/\/post-8$/);
+    await comments.click();
+    await expect(page).toHaveURL('/post-8-comments');
+    await expect(page.getByRole('heading', { name: '5 comments' })).toBeVisible();
     await page.goto('/post-1');
     await expect(next).toHaveAttribute('href', '/post-2');
     await expect(previous).toHaveCount(0);

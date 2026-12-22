@@ -8,7 +8,8 @@ import { getAccount, endSession, startSession } from './index';
 import { assertSessionConfig } from './tokens';
 import { credentials, displayName } from './schema';
 import { allowAttempt } from '../shared/attempts';
-import { findCredentials } from './storage';
+import { emailVerificationEnabled } from '../shared/config';
+import { findCredentials, registerAccount } from './storage';
 import { requestRegistration, redeem } from './registration';
 import { sendRegistration } from './mail';
 import { prepareThumbnail } from './thumbnail';
@@ -54,14 +55,19 @@ export async function authenticate(_previous: AccountActionState, form: FormData
         if (registration) {
             if (!allowAttempt('mail', 'global') || !allowAttempt('signup', email))
                 return { error: t('Account.tooMany') };
-            const token = requestRegistration(email, registration.data, salt, key);
-            try {
-                await sendRegistration(email, token, (await getLocale()) === 'ru');
-            } catch {
-                console.error(JSON.stringify({ event: 'smtp_failed' }));
-                return { error: t('Account.unavailable') };
+            if (emailVerificationEnabled()) {
+                const token = requestRegistration(email, registration.data, salt, key);
+                try {
+                    await sendRegistration(email, token, (await getLocale()) === 'ru');
+                } catch {
+                    console.error(JSON.stringify({ event: 'smtp_failed' }));
+                    return { error: t('Account.unavailable') };
+                }
+                return { error: '', notice: t('Account.sent') };
             }
-            return { error: '', notice: t('Account.sent') };
+            const id = registerAccount(email, registration.data, salt, key);
+            if (!id) return { error: t('Account.registrationFailed') };
+            await startSession(id);
         } else {
             if (!account?.passwordHash || !timingSafeEqual(account.passwordHash, key))
                 return { error: t('Account.incorrect') };
@@ -122,6 +128,7 @@ export async function confirmRegistration(token: string, password: string) {
     active++;
     try {
         assertSessionConfig();
+        if (!emailVerificationEnabled()) return t('Account.invalidLink');
         if (!allowAttempt('confirm', token)) return t('Account.tooMany');
         const id = await redeem(token, password, derive);
         if (!id) return t('Account.invalidLink');

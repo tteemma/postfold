@@ -99,6 +99,7 @@
         "error": "Couldn’t load this post.",
         "author": "Author {id}",
         "number": "Post {id}",
+        "viewComments": "View comments",
         "backNavigation": "Return navigation",
         "back": "Back to post",
         "previous": "Previous post",

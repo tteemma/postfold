@@ -1,4 +1,4 @@
-import { confirmMail } from './mail';
+import { finishRegistration } from './mail';
 import { expect, test } from '@playwright/test';
 
 test('refresh before SSR, protected action and logout without access', async ({ page, context }) => {
@@ -13,7 +13,7 @@ test('refresh before SSR, protected action and logout without access', async ({ 
     await dialog.getByLabel('Email').fill(email);
     await dialog.getByLabel('Password').fill(password);
     await dialog.getByRole('button', { name: 'Create account' }).click();
-    await confirmMail(page, email, password);
+    await finishRegistration(page, email, password);
     const account = page.getByLabel('Account, Token Reader');
     await expect(account).toBeVisible();
 

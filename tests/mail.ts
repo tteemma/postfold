@@ -1,8 +1,15 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Читает письмо только из локального тестового SMTP. */
-export async function confirmMail(page: Page, email: string, password: string, russian = false) {
+/** Проверяет выбранный режим регистрации. Письма читает только из локального тестового SMTP. */
+export async function finishRegistration(page: Page, email: string, password: string, russian = false) {
     const path = page.url();
+    if (process.env.POSTFOLD_EMAIL_VERIFICATION === 'false') {
+        await expect(page.getByRole('dialog')).toBeHidden();
+        await expect(page).toHaveURL(path);
+        const response = await page.request.get('http://127.0.0.1:3219/mail/' + email);
+        expect(await response.text()).toBe('');
+        return;
+    }
     await expect(page.getByRole('dialog').getByRole('status')).toContainText(
         russian ? 'отправили инструкции' : 'instructions',
     );
@@ -33,7 +40,7 @@ export async function register(page: Page, russian = false) {
     await dialog.getByLabel(russian ? 'Электронная почта' : 'Email').fill(email);
     await dialog.getByLabel(russian ? 'Пароль' : 'Password').fill(password);
     await dialog.getByRole('button', { name: create }).click();
-    await confirmMail(page, email, password, russian);
+    await finishRegistration(page, email, password, russian);
     await expect(dialog).toBeHidden();
     await expect(page.getByLabel(russian ? 'Аккаунт, Demo' : 'Account, Demo')).toBeVisible();
     return { email, password };

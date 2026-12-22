@@ -30,6 +30,7 @@ services:
         environment:
             <<: *storage
             POSTFOLD_PUBLIC_URL: http://localhost:${POSTFOLD_PORT:-3000}
+            POSTFOLD_EMAIL_VERIFICATION: '${POSTFOLD_EMAIL_VERIFICATION-false}'
             SMTP_HOST: mailpit
             SMTP_PORT: 1025
             POSTFOLD_JWT_SECRET: ${POSTFOLD_JWT_SECRET:?Set POSTFOLD_JWT_SECRET in .env}
