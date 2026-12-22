@@ -257,9 +257,10 @@ test('slow navigation keeps the card and then its preview until the reader image
     await page.goto('/');
     const card = page.locator('.card a[href="/post-8"]');
     await card.scrollIntoViewIfNeeded();
-    await expect
-        .poll(() => card.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
-        .toBeGreaterThan(0);
+    const thumbnail = card.locator('img');
+    await expect(thumbnail).toHaveAttribute('data-ready', '');
+    await expect.poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    const thumbnailUrl = await thumbnail.evaluate((img: HTMLImageElement) => img.currentSrc);
 
     const post = Promise.withResolvers<void>();
     const image = Promise.withResolvers<void>();
@@ -270,8 +271,9 @@ test('slow navigation keeps the card and then its preview until the reader image
             await route.continue();
         },
     );
+    // При повторном запросе миниатюры во время гидратации задерживаем только полноразмерную обложку.
     await page.route(
-        (url) => url.searchParams.get('url') === '/api/covers/8',
+        (url) => url.searchParams.get('url') === '/api/covers/8' && url.href !== thumbnailUrl,
         async (route) => {
             await image.promise;
             await route.continue();
@@ -285,6 +287,7 @@ test('slow navigation keeps the card and then its preview until the reader image
         post.resolve();
         const cover = page.locator('article [data-variant="reader"]');
         await expect(cover).toHaveCSS('background-image', /data:image/);
+        await expect(cover.locator('img')).toHaveCSS('opacity', '0');
         await expect(status).toHaveCount(0);
         const box = await cover.boundingBox();
         image.resolve();
