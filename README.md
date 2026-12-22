@@ -217,9 +217,7 @@ Playwright поднимает Next.js на порту 3215, локальные �
 
 ## Оформление
 
-Шрифт Public Sans поставляется с [лицензией SIL OFL](src/app/font/OFL.txt). Фотографии используются как иллюстрации и повторяются с интервалом в 21 публикацию. Источники по номерам файлов по [лицензии Unsplash](https://unsplash.com/license)
-
-[1](https://images.unsplash.com/photo-1469474968028-56623f02e42e), [2](https://images.unsplash.com/photo-1518837695005-2083093ee35b), [3](https://images.unsplash.com/photo-1500530855697-b586d89ba3ee), [4](https://images.unsplash.com/photo-1501854140801-50d01698950b), [5](https://images.unsplash.com/photo-1516483638261-f4dbaf036963), [6](https://images.unsplash.com/photo-1470770841072-f978cf4d019e), [7](https://images.unsplash.com/photo-1506905925346-21bda4d32df4), [8](https://images.unsplash.com/photo-1500534314209-a25ddb2bd429), [9](https://images.unsplash.com/photo-1507525428034-b723cf961d3e), [10](https://images.unsplash.com/photo-1473448912268-2022ce9509d8), [11](https://images.unsplash.com/photo-1493246507139-91e8fad9978e), [12](https://images.unsplash.com/photo-1500534623283-312aade485b7), [13](https://images.unsplash.com/photo-1473116763249-2faaef81ccda), [14](https://images.unsplash.com/photo-1464822759023-fed622ff2c3b), [15](https://images.unsplash.com/photo-1510312305653-8ed496efae75), [16](https://images.unsplash.com/photo-1501785888041-af3ef285b470), [17](https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05), [18](https://images.unsplash.com/photo-1519681393784-d120267933ba), [19](https://images.unsplash.com/photo-1470252649378-9c29740c9fa8), [20](https://images.unsplash.com/photo-1472396961693-142e6e269027), [21](https://images.unsplash.com/photo-1472214103451-9374bd1c798e).
+Шрифт Public Sans поставляется с [лицензией SIL OFL](src/app/font/OFL.txt). Фотографии используются как иллюстрации и повторяются с интервалом в 21 публикацию.
 
 ## Документация
 
