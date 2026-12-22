@@ -55,3 +55,23 @@ test('infinite scroll works in memory when storage is blocked', () => {
         vi.unstubAllGlobals();
     }
 });
+
+test('changing infinite scroll in another tab keeps an unsaved layout', () => {
+    const { result } = renderHook(() => useFeed({ posts: [], more: false }));
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Quota exceeded');
+    });
+    try {
+        act(() => result.current.changeView('list'));
+    } finally {
+        blocked.mockRestore();
+    }
+    act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: 'postfold-infinite-scroll' }));
+    });
+    expect(result.current.view).toBe('list');
+    act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: null }));
+    });
+    expect(result.current.view).toBe('grid');
+});

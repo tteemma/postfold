@@ -11,7 +11,7 @@ import type { DiscussionProps, DiscussionState, Sort, Filters } from './types';
  */
 export function useDiscussion({ id, comments, compact }: DiscussionProps): DiscussionState {
     const account = useAccount((state) => state.account);
-    const { activity, update } = useActivity(id);
+    const { activity, update, counts, save } = useActivity(id);
     const [published, setPublished] = useState<CommentData>();
     const [sort, setSort] = useState<Sort>('top');
     // Реакция обновляет кнопку сразу, но не перемещает ветку во время чтения.
@@ -19,6 +19,7 @@ export function useDiscussion({ id, comments, compact }: DiscussionProps): Discu
     const [filters, setFilters] = useState<Filters>({});
 
     const threads = threadsFor(comments, activity, account);
+    for (const thread of threads) thread.total = counts[thread.key];
     const visible = new Set(threads.filter((thread) => matches(thread, filters)));
     const count = threads.reduce((sum, thread) => sum + 1 + thread.replies.length, 0);
 
@@ -48,6 +49,7 @@ export function useDiscussion({ id, comments, compact }: DiscussionProps): Discu
     }
 
     function toggleLike(key: string) {
+        save?.(key, !activity.liked[key]);
         update((prev) => ({
             ...prev,
             liked: { ...prev.liked, [key]: !prev.liked[key] },
@@ -55,6 +57,8 @@ export function useDiscussion({ id, comments, compact }: DiscussionProps): Discu
     }
 
     return {
+        likedReplies: activity.liked,
+        replyCounts: counts,
         controls: {
             count,
             linkTo: compact ? id : undefined,

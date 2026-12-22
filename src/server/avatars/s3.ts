@@ -6,17 +6,30 @@ import { objectStore } from '../shared/s3';
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_OBJECT_BYTES = 512 * 1024;
 
-/** Проверяет наличие тела, MIME и заявленный размер объекта перед чтением в память. */
+/** Ограничивает фактический объём чтения даже при отсутствии Content-Length. */
 export async function readObject(bucket: string, key: string) {
     const result = await objectStore().send(new GetObjectCommand({ Bucket: bucket, Key: key }), {
         abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    if (!result.Body || result.ContentType !== 'image/webp' || (result.ContentLength ?? 0) > MAX_OBJECT_BYTES) {
+    if (
+        !(result.Body instanceof Readable) ||
+        result.ContentType !== 'image/webp' ||
+        (result.ContentLength ?? 0) > MAX_OBJECT_BYTES
+    ) {
         // У отклонённого ответа нет потребителя, который дочитал бы поток и освободил соединение.
         if (result.Body instanceof Readable) result.Body.destroy();
         throw new Error('Unexpected avatar object');
     }
-    return Buffer.from(await result.Body.transformToByteArray());
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    // При выбросе ошибки асинхронный итератор Node закрывает поток.
+    for await (const chunk of result.Body) {
+        if (!(chunk instanceof Uint8Array) || size + chunk.byteLength > MAX_OBJECT_BYTES)
+            throw new Error('Unexpected avatar object');
+        chunks.push(chunk);
+        size += chunk.byteLength;
+    }
+    return Buffer.concat(chunks, size);
 }
 
 /** Отправляет готовый WebP. Проверку прочитанных байтов выполняет общий для обоих хранилищ код. */

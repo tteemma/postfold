@@ -14,7 +14,7 @@ export interface PublishCommentFormProps {
 }
 
 /** Ошибки валидации и отправки различаются сообщениями, обе сохраняют черновик. */
-export type PublishStatus = 'ready' | 'pending' | 'failed' | 'invalid' | 'posted';
+export type PublishStatus = 'ready' | 'pending' | 'limited' | 'failed' | 'invalid' | 'posted';
 
 /** Состояние одной формы, общее для новой ветки и ответа. */
 export interface CommentDraft {

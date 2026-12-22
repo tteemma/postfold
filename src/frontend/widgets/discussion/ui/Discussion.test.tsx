@@ -9,7 +9,14 @@ import { DiscussionProvider } from './DiscussionProvider';
 import { Discussion } from './Discussion';
 import { DiscussionSkeleton } from './DiscussionSkeleton';
 
-vi.mock('@/server/comments/actions', () => ({ publish: vi.fn() }));
+vi.mock('@/server/comments/actions', () => ({
+    publish: vi.fn(),
+    reactions: vi.fn(async (id, keyPost, key, liked) => {
+        const storage = id + '-' + keyPost;
+        if (key) sessionStorage.setItem(storage, JSON.stringify({ [key]: liked }));
+        return { liked: JSON.parse(sessionStorage.getItem(storage) ?? '{}'), totals: {} };
+    }),
+}));
 
 const previous = {
     id: 12,

@@ -1,3 +1,4 @@
+import { confirmMail } from './mail';
 import { test, expect, type Page } from '@playwright/test';
 
 const discussionLink = (page: Page) => page.getByRole('link', { name: /^\d+ comments?$/ });
@@ -12,6 +13,7 @@ async function register(page: Page) {
     await dialog.getByLabel('Email').fill(email);
     await dialog.getByLabel('Password').fill(password);
     await dialog.getByRole('button', { name: 'Create account' }).click();
+    await confirmMail(page, email, password);
     await expect(dialog).toBeHidden();
     await expect(page.getByLabel('Account, Demo')).toBeVisible();
     return { email, password };
@@ -404,4 +406,38 @@ test('public comments and their replies survive logout, reload and another brows
     } finally {
         await guest.close();
     }
+});
+
+test('guest bookmarks merge only with consent and persist on the account', async ({ page }) => {
+    if (process.env.BASE_URL) throw Error('Requires isolated database');
+    await page.goto('/');
+    const save = page.getByLabel('Save post 1', { exact: true });
+    await save.click();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await page.goto('/post-1');
+    await register(page);
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => localStorage.getItem('postfold'))).toContain('Post title 1');
+    const like = page.getByRole('button', { name: 'Like comment by Author' }).first();
+    const write = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/post-1'));
+    await like.click();
+    expect((await write).ok()).toBe(true);
+    await page.reload();
+    await expect(like).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('two guest tabs keep concurrent saves', async ({ page, context }) => {
+    const other = await context.newPage();
+    await Promise.all([page.goto('/'), other.goto('/')]);
+    const save = page.getByLabel('Save post 1', { exact: true });
+    const second = other.getByLabel('Save post 2', { exact: true });
+    await Promise.all([save.click(), second.click()]);
+    for (const tab of [page, other])
+        for (const id of [1, 2])
+            await expect(tab.getByLabel('Save post ' + id, { exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await other.close();
 });

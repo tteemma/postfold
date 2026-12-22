@@ -1,7 +1,7 @@
 import { database } from '../shared/database';
 import { beforeEach, afterEach, expect, test, vi } from 'vitest';
 import { getAccount } from '../auth';
-import { publish } from './actions';
+import { publish, reactions } from './actions';
 import { getComments } from './index';
 
 vi.mock('server-only', () => ({}));
@@ -13,7 +13,7 @@ vi.mock('../auth', () => ({
 beforeEach(() => {
     vi.stubEnv('POSTFOLD_AUTH_DB', ':memory:');
     database().exec(
-        "DELETE FROM comments; INSERT OR IGNORE INTO accounts(id,name,email,salt,password_hash) VALUES(7,'Reader','private@example.org',X'00',X'00')",
+        "DELETE FROM attempts; DELETE FROM comments; INSERT OR IGNORE INTO accounts(id,name,email,salt,password_hash) VALUES(7,'Reader','private@example.org',X'00',X'00')",
     );
 });
 afterEach(() => {
@@ -150,4 +150,30 @@ test('a remote reply requires a parent in this post and keeps its source after r
         'posts/1/comments',
         'posts/1/comments',
     ]);
+});
+
+test('лимит публикаций действует до обращения к API и снимается через минуту', async () => {
+    const fetch = vi.fn(async () => Response.json({ id: 501 }));
+    vi.stubGlobal('fetch', fetch);
+    for (let i = 0; i < 30; i++) expect((await publish(1, form())).status).toBe('ok');
+    expect(await publish(1, form())).toEqual({ status: 'limited' });
+    expect(fetch).toHaveBeenCalledTimes(30);
+    database().exec('UPDATE attempts SET expires=0');
+    expect((await publish(1, form())).status).toBe('ok');
+});
+
+test('лайки разделяют источники, проверяют пост и не удваиваются при повторе', async () => {
+    const db = database();
+    db.exec("INSERT INTO comments VALUES(40,2,7,NULL,'body'),(41,2,7,'local-40','reply')");
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json([{ ...fields, id: 40 }])),
+    );
+    expect(await reactions(8, 2, 'local-40', true)).toBeNull();
+    expect(await reactions(7, 3, 'local-40', true)).toBeNull();
+    expect(await reactions(7, 2, 'remote-41', true)).toBeNull();
+    await Promise.all(['local-40', 'local-41', 'local-40', 'remote-40'].map((key) => reactions(7, 2, key, true)));
+    expect((await reactions(7, 2))?.totals).toEqual({ 'local-40': 1, 'local-41': 1, 'remote-40': 1 });
+    await reactions(7, 2, 'local-40', false);
+    expect((await reactions(7, 2, 'local-40', false))?.liked).toEqual({ 'remote-40': true, 'local-41': true });
 });

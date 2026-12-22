@@ -1,3 +1,4 @@
+import { announce } from '@/frontend/shared/sync';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useTransition, type SubmitEvent } from 'react';
 import { logout, updateProfile } from '@/server/auth/actions';
@@ -70,6 +71,7 @@ export function useProfile({ account, close }: ProfileProps): ProfileEditor {
         start(async () => {
             try {
                 await logout();
+                announce('session');
                 close();
             } catch {
                 setError(t('Profile.logoutFailed'));

@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { avatarUrl } from '../avatars';
 import type { Account } from '@/shared/contracts';
 
+export { assertSessionConfig } from './tokens';
 export { renewSession } from './renew';
 
 /** Возвращает публичный профиль по действующей сессии или null для гостя и истёкшей сессии. */

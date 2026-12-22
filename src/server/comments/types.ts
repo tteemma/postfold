@@ -12,6 +12,7 @@ export type CommentsResult =
 /** Ошибки публикации сохраняют введённый текст. Только ok содержит запись с локальным ID. */
 export type PublishResult =
     | { readonly status: 'ok'; readonly comment: CommentData }
+    | { readonly status: 'limited' }
     | { readonly status: 'invalid' }
     | { readonly status: 'unauthorized' }
     | { readonly status: 'unavailable' };

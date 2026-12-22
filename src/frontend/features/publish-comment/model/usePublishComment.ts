@@ -41,7 +41,7 @@ export function usePublishComment(
             if (result.status === 'unauthorized') {
                 setStatus('ready');
                 openAuth();
-            } else setStatus(result.status === 'invalid' ? 'invalid' : 'failed');
+            } else setStatus(result.status === 'invalid' || result.status === 'limited' ? result.status : 'failed');
             return;
         }
         onPublished(result.comment);

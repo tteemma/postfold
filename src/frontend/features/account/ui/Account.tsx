@@ -1,5 +1,6 @@
 'use client';
 
+import { announce, subscribe } from '@/frontend/shared/sync';
 import { useTranslations } from 'next-intl';
 import { useEffect, useLayoutEffect, useState, useTransition, useRef, type SubmitEvent } from 'react';
 import { useStore } from 'zustand';
@@ -42,6 +43,7 @@ export function AccountProvider({ account, children }: AccountProviderProps) {
     const [store] = useState(() => createAccountStore(account));
     const mode = useStore(store, (state) => state.mode);
     const close = useStore(store, (state) => state.close);
+    useEffect(() => subscribe('session', () => location.reload()), []);
     useLayoutEffect(() => {
         store.getState().sync(account);
     }, [store, account]);
@@ -65,6 +67,7 @@ export function AccountProvider({ account, children }: AccountProviderProps) {
 function AccountForm({ close }: AccountFormProps) {
     const t = useTranslations();
     const [register, setRegister] = useState(false);
+    const [notice, setNotice] = useState('');
     const [error, setError] = useState('');
     const [pending, start] = useTransition();
     const label = register ? t('Account.create') : t('Account.signIn');
@@ -73,10 +76,13 @@ function AccountForm({ close }: AccountFormProps) {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
         setError('');
+        setNotice('');
         start(async () => {
             try {
                 const result = await authenticate({ error: '' }, form);
+                if (result.notice) return setNotice(result.notice);
                 if (result.error) return setError(result.error);
+                announce('session');
                 close();
             } catch {
                 setError(t('Account.offline'));
@@ -126,6 +132,7 @@ function AccountForm({ close }: AccountFormProps) {
                 {register && <small id='password-help'>{t('Account.passwordHint')}</small>}
             </div>
 
+            {notice && <p role='status'>{notice}</p>}
             {error && <p role='alert'>{error}</p>}
             <Button type='submit' disabled={pending} aria-label={label}>
                 {pending ? <Skeleton width='100px' height='16px' /> : label}
@@ -139,6 +146,7 @@ function AccountForm({ close }: AccountFormProps) {
                     onClick={() => {
                         setRegister(!register);
                         setError('');
+                        setNotice('');
                     }}
                 >
                     {register ? t('Account.signIn') : t('Account.create')}

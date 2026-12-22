@@ -108,3 +108,33 @@ test('unreadable storage can recover after a valid update in another tab', () =>
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('saving before storage notification preserves another tab’s edits and the visible intent', async () => {
+    const user = userEvent.setup();
+    const other = { ...post, id: 5 };
+    render(
+        <BookmarksProvider>
+            <BookmarkButton post={post} />
+        </BookmarksProvider>,
+    );
+    localStorage.setItem('postfold', JSON.stringify([other]));
+    await user.click(screen.getByRole('button'));
+    expect(storedPosts()).toEqual([post, other]);
+    localStorage.setItem('postfold', JSON.stringify([other]));
+    await user.click(screen.getByRole('button'));
+    expect(storedPosts()).toEqual([other]);
+    expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('an unreadable collection cannot be overwritten by a click', async () => {
+    const user = userEvent.setup();
+    render(
+        <BookmarksProvider>
+            <BookmarkButton post={post} />
+        </BookmarksProvider>,
+    );
+    localStorage.setItem('postfold', '{');
+    await user.click(screen.getByRole('button'));
+    expect(screen.getByRole('alert')).toHaveTextContent('couldn’t be read');
+    expect(localStorage.getItem('postfold')).toBe('{');
+});

@@ -1,5 +1,5 @@
 import { render } from '../../../../../tests/render';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ThemeToggle } from './ThemeToggle';
@@ -32,5 +32,20 @@ test('changing themes still works when persistence is unavailable', async () => 
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(document.documentElement.dataset.theme).toBe('dark');
     await user.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('light');
+});
+
+test('the toggle tracks theme changes and clear from other tabs only while mounted', async () => {
+    const { unmount } = render(<ThemeToggle />);
+    const toggle = screen.getByRole('button');
+    localStorage.setItem('postfold-theme', 'dark');
+    fireEvent(window, new StorageEvent('storage', { key: 'postfold-theme' }));
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'true'));
+    localStorage.clear();
+    fireEvent(window, new StorageEvent('storage', { key: null }));
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'false'));
+    unmount();
+    localStorage.setItem('postfold-theme', 'dark');
+    fireEvent(window, new StorageEvent('storage', { key: 'postfold-theme' }));
     expect(document.documentElement.dataset.theme).toBe('light');
 });

@@ -10,7 +10,7 @@ export function AppProviders({ account, children }: AppProvidersProps) {
     return (
         <NextIntlClientProvider>
             <EmotionRegistry>
-                <BookmarksProvider>
+                <BookmarksProvider account={account}>
                     <NavigationProvider>
                         <AccountProvider account={account}>{children}</AccountProvider>
                     </NavigationProvider>

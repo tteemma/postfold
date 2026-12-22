@@ -18,8 +18,19 @@ export function Discussion(props: DiscussionProps) {
 
 function DiscussionContent(props: DiscussionProps) {
     const t = useTranslations();
-    const { controls, threads, visible, published, clearPublished, clearFilters, publish, reply, toggleLike } =
-        useDiscussion(props);
+    const {
+        controls,
+        threads,
+        visible,
+        published,
+        clearPublished,
+        clearFilters,
+        publish,
+        reply,
+        toggleLike,
+        likedReplies,
+        replyCounts,
+    } = useDiscussion(props);
 
     return (
         <>
@@ -46,7 +57,9 @@ function DiscussionContent(props: DiscussionProps) {
                     onToggleReplies={clearPublished}
                     hidden={!visible.has(thread)}
                     onReply={reply}
-                    onLike={() => toggleLike(thread.key)}
+                    onLike={toggleLike}
+                    likedReplies={likedReplies}
+                    replyCounts={replyCounts}
                 />
             ))}
         </>

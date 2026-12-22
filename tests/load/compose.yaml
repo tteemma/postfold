@@ -1,0 +1,36 @@
+services:
+    app:
+        image: ${TEST_IMAGE:?}
+        mem_limit: 768m
+        cpus: 2
+        environment:
+            POSTFOLD_JWT_SECRET: ${TEST_SECRET:?}
+            POSTS_ORIGIN: http://127.0.0.1:3217
+            S3_ENDPOINT: http://127.0.0.1:3217
+            S3_BUCKET: fixtures
+            AWS_REGION: us-east-1
+            AWS_ACCESS_KEY_ID: fixture
+            AWS_SECRET_ACCESS_KEY: fixture
+        volumes:
+            - ../api.mjs:/tmp/api.mjs:ro
+            - data:/app/.data
+        command: [sh, -c, 'node /tmp/api.mjs & exec node server.js']
+        healthcheck:
+            test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1))"]
+            interval: 5s
+            retries: 6
+    load:
+        profiles: [load]
+        image: grafana/k6@sha256:a5ad6bc089a08d77c3ec49f3db8c6fa7a148e4073efcac44c675dbaf3568d8e1
+        mem_limit: 512m
+        cpus: 1
+        volumes:
+            - ./run.js:/run.js:ro
+        environment:
+            PROFILE: ${PROFILE:-smoke}
+        command: [run, --quiet, /run.js]
+networks:
+    default:
+        internal: true
+volumes:
+    data:

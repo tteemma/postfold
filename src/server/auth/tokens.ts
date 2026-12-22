@@ -161,7 +161,9 @@ export function sessionCookies(pair: ReturnType<typeof issue>, origin: string) {
         httpOnly: true,
         path: '/',
         sameSite: 'lax' as const,
-        secure: !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(origin),
+        secure:
+            process.env.POSTFOLD_ENV === 'production' ||
+            !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(process.env.POSTFOLD_PUBLIC_URL || origin),
     };
     return [
         { name: ACCESS, value: pair.access, options: { ...options, expires: new Date(pair.accessExpires) } },

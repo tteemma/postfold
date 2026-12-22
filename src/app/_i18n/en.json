@@ -39,7 +39,10 @@
         "registrationFailed": "Could not create account. Try signing in.",
         "incorrect": "Incorrect email or password.",
         "unavailable": "Account service unavailable. Please try again.",
-        "sessionChanged": "Your session changed. Reload and sign in again."
+        "sessionChanged": "Your session changed. Reload and sign in again.",
+        "confirm": "Confirm registration",
+        "sent": "If registration is possible, we sent instructions to your email.",
+        "invalidLink": "Incorrect password or invalid link."
     },
     "Profile": {
         "edit": "Edit profile",
@@ -65,7 +68,11 @@
         "save": "Save",
         "dismiss": "Dismiss",
         "readFailed": "Saved posts couldn’t be read in this browser.",
-        "writeFailed": "Couldn’t update saved posts. Check browser storage."
+        "writeFailed": "Couldn’t update saved posts. Check browser storage.",
+        "import": "Import",
+        "offer": "Add guest bookmarks to {name} (#{id})?",
+        "later": "Later",
+        "decline": "Decline"
     },
     "Feed": {
         "featured": "Featured post",

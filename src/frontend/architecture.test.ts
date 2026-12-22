@@ -112,3 +112,24 @@ test('component styles live in styles modules and parameters use named object co
 function hasObjectLiteral(node: ts.Node): boolean {
     return ts.isTypeLiteralNode(node) || !!ts.forEachChild(node, (child) => hasObjectLiteral(child) || undefined);
 }
+
+test('серверные модули используют публичные входы соседей, общая инфраструктура не зависит от предметных модулей', () => {
+    const violations: string[] = [];
+    for (const file of sourceFiles().filter((file) => file.startsWith('server/'))) {
+        const [, owner] = file.split('/');
+        for (const { to } of imports(file)) {
+            const [root, target, internal] = to.split('/');
+            if (root !== 'server' || owner === target || target === 'shared') continue;
+            if (owner === 'shared' || internal) violations.push(file + ' → ' + to);
+        }
+        const source = readFileSync(path.join('src', file), 'utf8');
+        const dependencies = ts.preProcessFile(source).importedFiles.map((entry) => entry.fileName);
+        if (dependencies.includes('node:sqlite') && owner !== 'shared') violations.push(file + ' → node:sqlite');
+        if (
+            dependencies.some((name) => ['node:sqlite', '../shared/database', '../shared/s3'].includes(name)) &&
+            !dependencies.includes('server-only')
+        )
+            violations.push(file + ' → server-only');
+    }
+    expect(violations).toEqual([]);
+});

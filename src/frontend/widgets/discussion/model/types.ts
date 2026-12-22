@@ -48,6 +48,8 @@ export interface Thread {
     mine: boolean;
     /** Текущий зритель поставил лайк корню в этой вкладке. */
     liked: boolean;
+    /** До загрузки известна только собственная реакция. */
+    total?: number;
     /** Ответы в порядке публикации, пустой массив у ветки без ответов. */
     replies: CommentData[];
 }
@@ -87,6 +89,10 @@ export interface DiscussionProviderProps {
 
 /** Доступ к активности в контексте поста и текущего аккаунта. */
 export interface ActivityState {
+    /** Итоги для загруженного обсуждения. */
+    counts: Record<string, number>;
+    /** У гостя запись на сервер отсутствует. */
+    save?: (key: string, value: boolean) => void;
     /** Публичные добавления и персональные отметки текущего зрителя. */
     activity: Activity;
     /** Изменяет только выбранный пост, сохраняя лайки других зрителей. */
@@ -142,13 +148,21 @@ export interface CommentThreadProps {
     /** Фильтр скрывает ветку, сохраняя черновик открытой формы. */
     hidden: boolean;
     /** Переключает личную отметку корня. */
-    onLike: () => void;
+    onLike: (key: string) => void;
+    /** Отметки для ответов на этот комментарий. */
+    likedReplies: Activity['liked'];
+    /** Суммарные отметки ответов по составному ключу. */
+    replyCounts: Record<string, number>;
     /** Добавляет ответ после подтверждения сервером. */
     onReply: (comment: CommentData) => void;
 }
 
 /** Подготовленные ветки и действия обсуждения в рамках одного аккаунта. */
 export interface DiscussionState {
+    /** Реакции текущего зрителя на ответы. */
+    likedReplies: Activity['liked'];
+    /** Сумма реакций по ключу ответа. */
+    replyCounts: Record<string, number>;
     /** Все ветки в порядке отображения, включая скрытые ради сохранения черновиков. */
     threads: Thread[];
     /** Совпавшие ветки из того же массива, без повторного подсчёта ответов. */

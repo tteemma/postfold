@@ -5,7 +5,20 @@ import { THEME_STORAGE_KEY } from '../config/const';
 function subscribe(notify: () => void) {
     const observer = new MutationObserver(notify);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => observer.disconnect();
+    function sync(event: StorageEvent) {
+        if (event.key !== null && event.key !== THEME_STORAGE_KEY) return;
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+        } catch {
+            // При запрете чтения сохраняем тему текущей вкладки.
+        }
+    }
+    window.addEventListener('storage', sync);
+    return () => {
+        window.removeEventListener('storage', sync);
+        observer.disconnect();
+    };
 }
 
 function isDark() {

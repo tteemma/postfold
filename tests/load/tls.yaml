@@ -1,0 +1,25 @@
+services:
+    app:
+        networks:
+            default:
+                aliases: [web]
+        environment:
+            POSTFOLD_PUBLIC_URL: https://localhost
+            SMTP_HOST: mailpit
+            SMTP_PORT: 1025
+    mailpit:
+        image: axllent/mailpit@sha256:6abc8e633df15eaf785cfcf38bae48e66f64beecdc03121e249d0f9ec15f0707
+    edge:
+        image: nginx@sha256:4870c12cd2ca986de501a804b4f506ad3875a0b1874940ba0a2c7f763f1855b2
+        environment:
+            PUBLIC_HOST: localhost
+        depends_on:
+            app:
+                condition: service_healthy
+        networks: [default, ingress]
+        ports: ['127.0.0.1::443']
+        volumes:
+            - ../../ops/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+            - ${TLS_DIR:?}:/tls:ro
+networks:
+    ingress: {}

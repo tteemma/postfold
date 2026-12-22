@@ -16,10 +16,14 @@ export default defineConfig({
     webServer: process.env.BASE_URL
         ? undefined
         : [
+              { command: 'node tests/smtp.mjs', port: 3219 },
               { command: 'node tests/api.mjs', port: 3217 },
               {
                   env: {
                       POSTFOLD_E2E: '1',
+                      POSTFOLD_PUBLIC_URL: 'http://localhost:3215',
+                      SMTP_HOST: '127.0.0.1',
+                      SMTP_PORT: '3218',
                       POSTFOLD_JWT_SECRET: randomBytes(32).toString('hex'),
                       POSTFOLD_AUTH_DB: join(tmpdir(), `postfold-test-${Date.now()}`, 'accounts.sqlite'),
                       POSTS_ORIGIN: `http://127.0.0.1:3217/run-${Date.now()}`,

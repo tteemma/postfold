@@ -1,0 +1,45 @@
+services:
+    web:
+        image: ${APP_IMAGE:?}
+        environment:
+            POSTFOLD_ENV: production
+            POSTFOLD_PUBLIC_URL: https://${PUBLIC_HOST:?}
+            POSTFOLD_JWT_SECRET: ${POSTFOLD_JWT_SECRET:?}
+            SMTP_HOST: ${SMTP_HOST:?}
+            SMTP_PORT: ${SMTP_PORT:-587}
+            SMTP_USER: ${SMTP_USER:?}
+            SMTP_PASSWORD: ${SMTP_PASSWORD:?}
+            SMTP_FROM: ${SMTP_FROM:?}
+            S3_BUCKET: ${S3_BUCKET:?}
+            AWS_REGION: ${AWS_REGION:?}
+            AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?}
+            AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?}
+        volumes: [accounts:/app/.data]
+        restart: unless-stopped
+        stop_grace_period: 30s
+        mem_limit: 1g
+        cpus: 2
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        healthcheck:
+            test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1))"]
+            interval: 15s
+            timeout: 5s
+            retries: 3
+    edge:
+        image: nginx@sha256:4870c12cd2ca986de501a804b4f506ad3875a0b1874940ba0a2c7f763f1855b2
+        environment:
+            PUBLIC_HOST: ${PUBLIC_HOST:?}
+        depends_on:
+            web:
+                condition: service_healthy
+        ports: ['80:80', '443:443']
+        volumes:
+            - ./ops/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+            - ${TLS_DIR:?}:/tls:ro
+        restart: unless-stopped
+        stop_signal: SIGQUIT
+        mem_limit: 128m
+        cpus: 1
+volumes:
+    accounts:

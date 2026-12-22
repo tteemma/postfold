@@ -13,6 +13,8 @@ trap 'docker logs "$container"' ERR
 
 docker exec -d "$container" node /tmp/api.mjs
 url="http://$(docker port "$container" 3000/tcp)"
+curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 15 "$url/api/health" | grep -F '"status":"ok"' >/dev/null
+curl --fail --silent --show-error --max-time 10 "$url/api/ready" | grep -F '"status":"ready"' >/dev/null
 curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 15 "$url/api/covers/1" -o /dev/null
 curl --fail --silent --show-error --max-time 20 "$url/post-1" | grep -F 'Post title 1' >/dev/null
 curl --fail --silent --show-error --max-time 20 "$url/post-1-comments" | grep -F 'Comment 0' >/dev/null

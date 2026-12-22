@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { authenticate, logout, updateProfile } from './actions';
+import { confirmRegistration, authenticate, logout, updateProfile } from './actions';
 import { ACCESS, REFRESH, digest, issue, rotate } from './tokens';
 import { getAccount } from './index';
 import { database } from '../shared/database';
@@ -8,7 +8,7 @@ import { database } from '../shared/database';
 vi.mock('next-intl/server', async () => {
     const { createTranslator } = await import('next-intl');
     const { default: messages } = await import('../../app/_i18n/en.json');
-    return { getTranslations: async () => createTranslator({ locale: 'en', messages }) };
+    return { getLocale: async () => 'en', getTranslations: async () => createTranslator({ locale: 'en', messages }) };
 });
 vi.mock('server-only', () => ({}));
 const jar = new Map<string, string>();
@@ -29,13 +29,17 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-function submit(intent = 'register', password = 'one long test passphrase', email = 'Reader@Example.org') {
+const mail = vi.hoisted(() => vi.fn());
+vi.mock('./mail', () => ({ sendRegistration: mail }));
+async function submit(intent = 'register', password = 'one long test passphrase', email = 'Reader@Example.org') {
     const form = new FormData();
     form.set('intent', intent);
     form.set('name', '  Reader ');
     form.set('email', email);
     form.set('password', password);
-    return authenticate({ error: '' }, form);
+    const result = await authenticate({ error: '' }, form);
+    if (!result.notice) return result;
+    return { error: await confirmRegistration(mail.mock.calls.at(-1)?.[1], password) };
 }
 
 test('registration, session rotation, logout and case-insensitive login', async () => {
@@ -245,4 +249,76 @@ test('malformed JWT payloads fail closed and a valid refresh recovers a broken a
     jar.set(ACCESS, next.access);
     expect((await getAccount())?.id).toBe(1);
     expect(rotate(undefined, refresh)).toBeUndefined();
+});
+
+test('ошибочные загрузки расходуют отдельный лимит и не блокируют вход', async () => {
+    await submit();
+    const form = new FormData();
+    form.set('accountId', '1');
+    form.set('name', 'Reader');
+    form.set('avatar', new File(['invalid'], 'invalid.png'));
+    for (let i = 0; i < 10; i++) expect((await updateProfile(form)).error).not.toMatch(/too many/i);
+    expect((await updateProfile(form)).error).toMatch(/too many/i);
+    expect((await submit('login')).error).toBe('');
+});
+
+test('повторная заявка заменяет токен, GET не нужен, параллельное погашение однократно', async () => {
+    const form = new FormData();
+    const password = 'one long test passphrase';
+    for (const [key, value] of Object.entries({
+        name: 'Reader',
+        intent: 'register',
+        email: 'reader@example.org',
+        password,
+    }))
+        form.set(key, value);
+    const request = () => authenticate({ error: '' }, form);
+    const first = await request();
+    expect(first.notice).toBeTruthy();
+    const token = () => String(mail.mock.calls.at(-1)?.[1]);
+    const old = token();
+    expect(await request()).toEqual(first);
+    expect(await getAccount()).toBeNull();
+    expect(await confirmRegistration(old, password)).toBeTruthy();
+    expect(await confirmRegistration(token(), password + 'x')).toBeTruthy();
+    const responses = await Promise.all([
+        confirmRegistration(token(), password),
+        confirmRegistration(token(), password),
+    ]);
+    expect(responses.filter((value) => !value)).toHaveLength(1);
+    await logout();
+    expect(await request()).toEqual(first);
+    expect(await getAccount()).toBeNull();
+    expect(await confirmRegistration(token(), password)).toBeTruthy();
+});
+
+test('истёкшая заявка и ошибка SMTP не создают сессию', async () => {
+    const form = new FormData();
+    const password = 'one long test passphrase';
+    for (const [key, value] of Object.entries({
+        name: 'Reader',
+        intent: 'register',
+        email: 'expired@example.org',
+        password,
+    }))
+        form.set(key, value);
+    const request = () => authenticate({ error: '' }, form);
+    expect((await request()).notice).toBeTruthy();
+    const token = mail.mock.calls.at(-1)?.[1];
+    const db = database();
+    expect(db.prepare('SELECT digest FROM registrations WHERE email=?').get('expired@example.org')?.digest).toBe(
+        digest(token),
+    );
+    db.exec('UPDATE registrations SET expires=0');
+    expect(await confirmRegistration(token, password)).toBeTruthy();
+    mail.mockRejectedValueOnce(Error('smtp'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+        expect((await request()).error).toBeTruthy();
+        expect(log).toHaveBeenCalledWith(JSON.stringify({ event: 'smtp_failed' }));
+    } finally {
+        log.mockRestore();
+    }
+    expect(await getAccount()).toBeNull();
+    expect(db.prepare('SELECT 1 FROM accounts').get()).toBeUndefined();
 });

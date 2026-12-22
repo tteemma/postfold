@@ -6,6 +6,12 @@ x-storage-env: &storage
     S3_ENDPOINT: http://storage:8333
 
 services:
+    mailpit:
+        image: axllent/mailpit@sha256:6abc8e633df15eaf785cfcf38bae48e66f64beecdc03121e249d0f9ec15f0707
+        ports:
+            - '127.0.0.1:${MAILPIT_PORT:-8025}:8025'
+            - '127.0.0.1:${LOCAL_SMTP_PORT:-1025}:1025'
+        networks: [mail]
     storage:
         image: chrislusf/seaweedfs@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
         environment: *storage
@@ -23,11 +29,16 @@ services:
         build: .
         environment:
             <<: *storage
+            POSTFOLD_PUBLIC_URL: http://localhost:${POSTFOLD_PORT:-3000}
+            SMTP_HOST: mailpit
+            SMTP_PORT: 1025
             POSTFOLD_JWT_SECRET: ${POSTFOLD_JWT_SECRET:?Set POSTFOLD_JWT_SECRET in .env}
         depends_on:
+            mailpit:
+                condition: service_started
             seed:
                 condition: service_completed_successfully
-        networks: [media, default]
+        networks: [media, default, mail]
         volumes:
             - accounts:/app/.data
         ports:
@@ -40,6 +51,8 @@ services:
                 - -e
                 - |
                     import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+                    const ready = await fetch('http://127.0.0.1:3000/api/ready', { redirect: 'manual' });
+                    if (ready.status !== 200) process.exit(1);
                     const cache = '/tmp/ready-cover';
                     const first = existsSync(cache) ? Number(readFileSync(cache, 'utf8')) : 1;
                     const count = JSON.parse(readFileSync('/app/cover-sources.json', 'utf8')).length;
@@ -65,5 +78,6 @@ volumes:
     covers:
     accounts:
 networks:
+    mail: {}
     media:
         internal: true

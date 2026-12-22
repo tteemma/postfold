@@ -6,3 +6,6 @@ afterEach(() => {
     localStorage.clear();
     delete document.documentElement.dataset.theme;
 });
+
+import { vi } from 'vitest';
+vi.mock('@/server/bookmarks/actions', () => ({ bookmarks: vi.fn() }));

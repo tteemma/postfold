@@ -1,23 +1,6 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
 import { database } from '../shared/database';
 import type { StoredCredentials } from './types';
-
-/** Первые десять попыток на нормализованный email в минутном окне. Счётчик хранит только SHA-256 адреса. */
-export function allowAttempt(email: string) {
-    const db = database();
-    const now = Date.now();
-    db.prepare('DELETE FROM attempts WHERE expires <= ?').run(now);
-    const digest = createHash('sha256').update(email).digest('hex');
-    return (
-        db
-            .prepare(
-                `INSERT INTO attempts (digest,total,expires) VALUES (?,1,?)
-    ON CONFLICT(digest) DO UPDATE SET total=total+1 WHERE total < 10`,
-            )
-            .run(digest, now + 60000).changes === 1
-    );
-}
 
 /** Соль и хеш остаются в модуле авторизации. Типы BLOB проверяются перед использованием. */
 export function findCredentials(email: string): StoredCredentials | undefined {

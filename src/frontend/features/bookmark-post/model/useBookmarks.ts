@@ -19,17 +19,37 @@ export function createBookmarksStore() {
                 set({ error: 'Bookmarks.readFailed', ready: true });
             }
         },
-        toggle(post) {
-            const { posts } = get();
-            const next = posts.some((p) => p.id === post.id) ? posts.filter((p) => p.id !== post.id) : [post, ...posts];
-            try {
-                saveBookmarks(next);
-            } catch {
+        toggle(post, onRemove) {
+            // Намерение определяет видимая кнопка, а состав списка мог измениться до события storage.
+            const remove = get().posts.some((p) => p.id === post.id);
+            const write = () => {
+                let posts;
+                try {
+                    posts = readBookmarks();
+                } catch {
+                    set({ error: 'Bookmarks.readFailed' });
+                    return false;
+                }
+                if (posts.some((p) => p.id === post.id) !== remove) {
+                    set({ posts, error: '' });
+                    return true;
+                }
+                const next = remove ? posts.filter((p) => p.id !== post.id) : [post, ...posts];
+                try {
+                    saveBookmarks(next);
+                } catch {
+                    set({ error: 'Bookmarks.writeFailed' });
+                    return false;
+                }
+                if (remove) onRemove?.();
+                set({ posts: next, error: '' });
+                return true;
+            };
+            if (!navigator.locks) return write();
+            return navigator.locks.request('postfold-bookmarks', write).catch(() => {
                 set({ error: 'Bookmarks.writeFailed' });
                 return false;
-            }
-            set({ posts: next, error: '' });
-            return true;
+            });
         },
     }));
 }

@@ -1,3 +1,4 @@
+import { confirmMail } from './mail';
 import { expect, test } from '@playwright/test';
 
 test('refresh before SSR, protected action and logout without access', async ({ page, context }) => {
@@ -7,9 +8,12 @@ test('refresh before SSR, protected action and logout without access', async ({ 
     const dialog = page.getByRole('dialog');
     await dialog.getByText('Create account').click();
     await dialog.getByLabel('Name', { exact: true }).fill('Token Reader');
-    await dialog.getByLabel('Email').fill(crypto.randomUUID() + '@example.org');
-    await dialog.getByLabel('Password').fill(crypto.randomUUID());
+    const email = crypto.randomUUID() + '@example.org';
+    const password = crypto.randomUUID();
+    await dialog.getByLabel('Email').fill(email);
+    await dialog.getByLabel('Password').fill(password);
     await dialog.getByRole('button', { name: 'Create account' }).click();
+    await confirmMail(page, email, password);
     const account = page.getByLabel('Account, Token Reader');
     await expect(account).toBeVisible();
 

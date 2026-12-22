@@ -112,6 +112,7 @@ export function PublishCommentForm(props: PublishCommentFormProps) {
                     aria-label={pending ? (reply ? t('Comments.postingReply') : t('Comments.posting')) : undefined}
                 >
                     {status === 'invalid' && t('Comments.invalid')}
+                    {status === 'limited' && t('Account.tooMany')}
                     {status === 'failed' && t('Comments.failed')}
                     {status === 'posted' && t('Comments.posted')}
                 </S.Message>

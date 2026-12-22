@@ -1,13 +1,16 @@
 'use server';
 
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, getLocale } from 'next-intl/server';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { refresh } from 'next/cache';
 import { saveProfile } from '../avatars';
 import { getAccount, endSession, startSession } from './index';
 import { assertSessionConfig } from './tokens';
 import { credentials, displayName } from './schema';
-import { allowAttempt, findCredentials, registerAccount } from './storage';
+import { allowAttempt } from '../shared/attempts';
+import { findCredentials } from './storage';
+import { requestRegistration, redeem } from './registration';
+import { sendRegistration } from './mail';
 import { prepareThumbnail } from './thumbnail';
 import type { AccountActionState } from './types';
 
@@ -44,14 +47,21 @@ export async function authenticate(_previous: AccountActionState, form: FormData
     active++;
     try {
         assertSessionConfig();
-        if (!allowAttempt(email)) return { error: t('Account.tooMany') };
-        const account = findCredentials(email);
+        if (!allowAttempt('login', email)) return { error: t('Account.tooMany') };
+        const account = registration ? undefined : findCredentials(email);
         const salt = account?.salt ?? randomBytes(16);
         const key = await derive(password, salt);
         if (registration) {
-            const id = registerAccount(email, registration.data, salt, key);
-            if (id === undefined) return { error: t('Account.registrationFailed') };
-            await startSession(id);
+            if (!allowAttempt('mail', 'global') || !allowAttempt('signup', email))
+                return { error: t('Account.tooMany') };
+            const token = requestRegistration(email, registration.data, salt, key);
+            try {
+                await sendRegistration(email, token, (await getLocale()) === 'ru');
+            } catch {
+                console.error(JSON.stringify({ event: 'smtp_failed' }));
+                return { error: t('Account.unavailable') };
+            }
+            return { error: '', notice: t('Account.sent') };
         } else {
             if (!account?.passwordHash || !timingSafeEqual(account.passwordHash, key))
                 return { error: t('Account.incorrect') };
@@ -83,15 +93,43 @@ export async function updateProfile(form: FormData): Promise<AccountActionState>
     if (!name.success) return { error: t('Account.invalidName') };
     const file = form.get('avatar');
     let image: Buffer | undefined;
-    if (file !== null) {
-        image = await prepareThumbnail(file);
-        if (!image) return { error: t('Profile.invalidPhoto') };
-    }
     try {
+        if (file !== null) {
+            if (!allowAttempt('avatar', String(account.id))) return { error: t('Account.tooMany') };
+            image = await prepareThumbnail(file);
+            if (!image) return { error: t('Profile.invalidPhoto') };
+        }
         await saveProfile(account.id, name.data, image ?? (form.get('remove') === 'yes' ? null : undefined));
     } catch {
         return { error: t('Profile.updateFailed') };
     }
     refresh();
     return { error: '' };
+}
+
+/** Требует знания пароля, заданного автором заявки. */
+export async function confirmRegistration(token: string, password: string) {
+    const t = await getTranslations();
+    if (
+        typeof token !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(token) ||
+        typeof password !== 'string' ||
+        password.length < 15 ||
+        password.length > 128
+    )
+        return t('Account.invalidLink');
+    if (active >= MAX_ACTIVE_ATTEMPTS) return t('Account.busy');
+    active++;
+    try {
+        assertSessionConfig();
+        if (!allowAttempt('confirm', token)) return t('Account.tooMany');
+        const id = await redeem(token, password, derive);
+        if (!id) return t('Account.invalidLink');
+        await startSession(id);
+        return '';
+    } catch {
+        return t('Account.unavailable');
+    } finally {
+        active--;
+    }
 }

@@ -4,8 +4,10 @@ test-results
 playwright-report
 *.tsbuildinfo
 .env*
+!/.env.example
 .DS_Store
 next-env.d.ts
 .taste-skill/
 .data/
 coverage/
+!/.env.production.example

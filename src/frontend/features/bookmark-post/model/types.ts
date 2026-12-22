@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Post } from '@/shared/contracts';
+import type { Account, Post } from '@/shared/contracts';
 
 /** Общие закладки карточек и страницы чтения в текущей вкладке. */
 export interface Bookmarks {
@@ -13,12 +13,14 @@ export interface Bookmarks {
     posts: Post[];
     /** Первая попытка чтения завершена, даже если хранилище недоступно. */
     ready: boolean;
-    /** Возвращает false при ошибке записи и оставляет подборку без изменений. */
-    toggle: (post: Post) => boolean;
+    /** Возвращает false при ошибке чтения или записи и оставляет подборку без изменений. */
+    toggle: (post: Post, onRemove?: () => void) => boolean | Promise<boolean>;
 }
 
 /** Область синхронизации закладок между вкладками. */
 export interface BookmarksProviderProps {
+    /** Без сессии используется гостевой список. */
+    account?: Account | null;
     /** Экраны с общим списком сохранённых постов. */
     children: ReactNode;
 }

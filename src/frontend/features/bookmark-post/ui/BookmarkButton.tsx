@@ -23,10 +23,9 @@ export function BookmarkButton({ post, labelled = false, onRemove }: BookmarkBut
             aria-pressed={active}
             disabled={!ready}
             onAnimationEnd={() => setAction(undefined)}
-            onClick={() => {
-                if (!toggle(post)) return;
+            onClick={async () => {
+                if (!(await toggle(post, onRemove))) return;
                 setAction(active ? 'remove' : 'save');
-                if (active) onRemove?.();
             }}
         >
             <Bookmark

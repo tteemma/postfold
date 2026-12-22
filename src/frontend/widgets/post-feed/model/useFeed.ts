@@ -1,49 +1,23 @@
 import { useTranslations } from 'next-intl';
 import { feedDepth, rememberFeedDepth } from '@/frontend/entities/post';
-import { savePreference } from '@/frontend/shared/lib/preferences';
+import { useFeedPreferences } from './useFeedPreferences';
 import { useCallback, useEffect, useState } from 'react';
 import type { PostPage } from '@/shared/contracts';
 import { loadMore } from '@/server/posts/actions';
-import { INFINITE_KEY, VIEW_KEY } from '../config/const';
-import type { FeedState, View } from './types';
+import type { FeedState } from './types';
 
 /** Синхронизирует настройки ленты между вкладками. При ошибке сохраняет порции и смещение для повтора. */
 export function useFeed(initial: PostPage): FeedState {
     const t = useTranslations();
     const [page, setPage] = useState(initial);
-    const [view, setView] = useState<View | null>(null);
-    const [infinite, setInfinite] = useState(false);
-    const [target, setTarget] = useState(0);
-    const [error, setError] = useState('');
+    const preferences = useFeedPreferences();
+    const [target, setTarget] = useState(() => (typeof window === 'undefined' ? 0 : feedDepth()));
+    const [failed, setFailed] = useState(false);
 
-    useEffect(() => {
-        function read(event?: StorageEvent) {
-            if (event?.key && event.key !== VIEW_KEY && event.key !== INFINITE_KEY) return;
-            const depth = feedDepth();
-            setTarget((current) => Math.max(current, depth));
-            try {
-                setView(localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid');
-                setInfinite(localStorage.getItem(INFINITE_KEY) === 'true');
-            } catch {
-                setView((current) => current ?? 'grid');
-            }
-        }
-        read();
-        window.addEventListener('storage', read);
-        return () => window.removeEventListener('storage', read);
-    }, []);
-    function changeView(next: View) {
-        setView(next);
-        savePreference(VIEW_KEY, next);
-    }
-    function toggleInfinite() {
-        const next = !infinite;
-        setInfinite(next);
-        savePreference(INFINITE_KEY, String(next));
-    }
-    const pending = page.more && !error && page.posts.length < target;
+    // Глубина вкладки не должна менять первоначальную серверную разметку.
+    const pending = preferences.ready && page.more && !failed && page.posts.length < target;
     const more = useCallback(() => {
-        setError('');
+        setFailed(false);
         setTarget((current) => Math.max(current, page.posts.length + 1));
     }, [page.posts.length]);
     useEffect(() => {
@@ -53,7 +27,7 @@ export function useFeed(initial: PostPage): FeedState {
             const next = await loadMore(page.posts.length).catch(() => ({ status: 'offline' }) as const);
             if (!active) return;
             if (next.status !== 'ok') {
-                setError(t('Feed.error'));
+                setFailed(true);
                 return;
             }
             const posts = [...page.posts, ...next.page.posts];
@@ -64,18 +38,6 @@ export function useFeed(initial: PostPage): FeedState {
         return () => {
             active = false;
         };
-    }, [page, pending, t]);
-    const canObserve = view !== null && typeof IntersectionObserver === 'function';
-    return {
-        page,
-        canObserve,
-        infinite: canObserve && infinite,
-        toggleInfinite,
-        ready: view !== null,
-        pending,
-        error,
-        more,
-        view: view ?? 'grid',
-        changeView,
-    };
+    }, [page, pending]);
+    return { ...preferences, page, pending, error: failed ? t('Feed.error') : '', more };
 }

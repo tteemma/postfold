@@ -10,6 +10,7 @@ export const Alert = styled.div`
     translate: -50% 0;
     z-index: 1;
     display: flex;
+    flex-wrap: wrap;
     gap: 16px;
     align-items: center;
     width: max-content;

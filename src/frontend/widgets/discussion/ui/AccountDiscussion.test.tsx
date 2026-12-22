@@ -9,7 +9,14 @@ import { Discussion } from './Discussion';
 import { DiscussionProvider } from './DiscussionProvider';
 
 vi.mock('@/server/auth/actions', () => ({ authenticate: vi.fn(), updateProfile: vi.fn(), logout: vi.fn() }));
-vi.mock('@/server/comments/actions', () => ({ publish: vi.fn() }));
+vi.mock('@/server/comments/actions', () => ({
+    publish: vi.fn(),
+    reactions: vi.fn(async (id, keyPost, key, liked) => {
+        const storage = id + '-' + keyPost;
+        if (key) sessionStorage.setItem(storage, JSON.stringify({ [key]: liked }));
+        return { liked: JSON.parse(sessionStorage.getItem(storage) ?? '{}'), totals: {} };
+    }),
+}));
 
 test('server renders the supplied session independently for each tree', () => {
     const header = (account: Account | null) =>

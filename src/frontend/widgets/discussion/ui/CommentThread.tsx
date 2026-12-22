@@ -9,7 +9,17 @@ import type { CommentThreadProps } from '../model/types';
 import * as S from './CommentThread.styles';
 
 /** Держит открытую форму смонтированной даже при скрытии ветки фильтром. */
-export function CommentThread({ id, thread, published, onToggleReplies, hidden, onLike, onReply }: CommentThreadProps) {
+export function CommentThread({
+    id,
+    thread,
+    published,
+    onToggleReplies,
+    hidden,
+    onLike,
+    likedReplies,
+    replyCounts,
+    onReply,
+}: CommentThreadProps) {
     const t = useTranslations();
     const account = useAccount((state) => state.account);
     const openAuth = useAccount((state) => state.openAuth);
@@ -31,10 +41,10 @@ export function CommentThread({ id, thread, published, onToggleReplies, hidden, 
                         variant='plain'
                         aria-label={t('Comments.like', { name: comment.name })}
                         aria-pressed={liked}
-                        onClick={onLike}
+                        onClick={() => onLike(thread.key)}
                     >
                         <ThumbsUp size={17} fill={liked ? 'currentColor' : 'none'} />
-                        {liked && 1}
+                        {thread.total || (liked && 1)}
                     </Button>
                     {!replying && (
                         <Button variant='plain' onClick={() => (account ? setReplying(true) : openAuth())}>
@@ -75,7 +85,27 @@ export function CommentThread({ id, thread, published, onToggleReplies, hidden, 
                             key={reply.id}
                             comment={reply}
                             fresh={published?.id === reply.id}
-                        />
+                        >
+                            {account && (
+                                <S.Responses>
+                                    <div>
+                                        <Button
+                                            variant='plain'
+                                            aria-label={t('Comments.like', { name: reply.name })}
+                                            aria-pressed={!!likedReplies['local-' + reply.id]}
+                                            onClick={() => onLike('local-' + reply.id)}
+                                        >
+                                            <ThumbsUp
+                                                size={17}
+                                                fill={likedReplies['local-' + reply.id] ? 'currentColor' : 'none'}
+                                            />
+                                            {replyCounts['local-' + reply.id] ||
+                                                (likedReplies['local-' + reply.id] && 1)}
+                                        </Button>
+                                    </div>
+                                </S.Responses>
+                            )}
+                        </Comment>
                     ))}
             </S.Responses>
         </Comment>

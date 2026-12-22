@@ -58,7 +58,7 @@ test('an unsuccessful S3 verification preserves legacy bytes and allows a retry'
     send.mockResolvedValueOnce({})
         .mockResolvedValueOnce({
             ContentType: 'image/webp',
-            Body: { transformToByteArray: async () => Buffer.from('broken') },
+            Body: Readable.from(Buffer.from('broken')),
         })
         .mockResolvedValueOnce({});
     await expect(migrateAvatars()).rejects.toThrow('verification');
@@ -84,7 +84,7 @@ test('a failed SQLite update leaves the current avatar intact and removes only t
     send.mockResolvedValueOnce({})
         .mockResolvedValueOnce({
             ContentType: 'image/webp',
-            Body: { transformToByteArray: async () => replacement },
+            Body: Readable.from(replacement),
         })
         .mockResolvedValueOnce({});
     db.exec(`CREATE TEMP TRIGGER reject_profile BEFORE UPDATE ON accounts
@@ -157,4 +157,25 @@ test.each([
     send.mockResolvedValueOnce({ ContentType, ContentLength, Body: body });
     await expect(readAvatar(1, key.split('/')[2])).rejects.toThrow('Unexpected avatar object');
     expect(body.destroyed).toBe(true);
+});
+
+test.each([undefined, 10])('limits actual S3 bytes when the declared length is %s', async (ContentLength) => {
+    await migrateAvatars();
+    const key = String(database().prepare('SELECT avatar_key FROM accounts').get()?.avatar_key);
+    vi.stubEnv('S3_BUCKET', 'test');
+    const body = Readable.from([Buffer.alloc(512 * 1024), Buffer.alloc(1)]);
+    send.mockResolvedValueOnce({ ContentType: 'image/webp', ContentLength, Body: body });
+    await expect(readAvatar(1, key.split('/')[2])).rejects.toThrow('Unexpected avatar object');
+    expect(body.destroyed).toBe(true);
+});
+
+test('accepts a chunked S3 object at the byte limit without a declared length', async () => {
+    await migrateAvatars();
+    const key = String(database().prepare('SELECT avatar_key FROM accounts').get()?.avatar_key);
+    vi.stubEnv('S3_BUCKET', 'test');
+    const first = Buffer.alloc(512 * 1024 - 1);
+    const last = Buffer.from([1]);
+    send.mockResolvedValueOnce({ ContentType: 'image/webp', Body: Readable.from([first, last]) });
+    const result = await readAvatar(1, key.split('/')[2]);
+    expect(result?.equals(Buffer.concat([first, last]))).toBe(true);
 });
