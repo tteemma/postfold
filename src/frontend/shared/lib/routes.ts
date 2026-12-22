@@ -1,7 +1,7 @@
-/** Канонический адрес статьи без параметров ленты. */
-export const postUrl = (id: number) => `/post-${id}`;
+/** Адрес статьи с необязательным контекстом закладок. */
+export const postUrl = (id: number, saved = false) => `/post-${id}${saved ? '?saved=1' : ''}`;
 /** Обсуждение открывается в том же динамическом сегменте, что и пост. */
-export const commentsUrl = (id: number) => `${postUrl(id)}-comments`;
+export const commentsUrl = (id: number, saved = false) => `${postUrl(id)}-comments${saved ? '?saved=1' : ''}`;
 /** Проверяет весь сегмент, отклоняя ведущие нули и небезопасные целые числа. */
 export function parsePostSlug(slug: string) {
     const match = /^post-([1-9]\d*)(-comments)?$/.exec(slug);

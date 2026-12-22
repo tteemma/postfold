@@ -1,3 +1,4 @@
+import { register } from './mail';
 import { test, expect } from '@playwright/test';
 
 test('the initial 404 uses the preferred supported language, falling back to English', async ({ request }) => {
@@ -34,13 +35,14 @@ test.describe('Russian interface', () => {
         await expect(page.getByText('Проверьте адрес или выберите другой пост в ленте.')).toBeVisible();
         await page.getByRole('link', { name: 'К ленте' }).click();
         await expect(page.getByRole('button', { name: 'Показать ещё' })).toBeVisible();
+        await register(page, true);
         await page.getByRole('button', { name: 'Сохранить пост 1', exact: true }).click();
-        await page.getByRole('link', { name: 'Закладки' }).click();
+        await page.getByRole('link', { name: 'Избранное' }).click();
         await expect(page.locator('.card')).toHaveCount(1);
         await page.getByRole('link', { name: /Post title 1/ }).click();
         await expect(page.getByText('Пост 1', { exact: true })).toBeVisible();
         await page.getByRole('link', { name: '5 комментариев' }).click();
-        await expect(page).toHaveURL(/\/post-1-comments$/);
+        await expect(page).toHaveURL(/\/post-1-comments\?saved=1$/);
         await expect(page.getByRole('link', { name: 'К посту' })).toBeVisible();
         await page.getByRole('button', { name: 'Все комментарии' }).click();
         await page.getByRole('menuitemradio', { name: 'Несколько фильтров…' }).click();
@@ -50,6 +52,8 @@ test.describe('Russian interface', () => {
         await expect(page.getByRole('button', { name: '2 фильтра' })).toBeVisible();
         await expect(page.getByText('Нет подходящих комментариев')).toBeVisible();
         await page.getByRole('button', { name: 'Сбросить фильтры' }).click();
+        await page.getByLabel('Аккаунт, Demo').click();
+        await page.getByRole('button', { name: 'Выйти' }).click();
         await page.getByRole('button', { name: 'Добавить комментарий…' }).click();
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel('Электронная почта').fill(crypto.randomUUID() + '@example.org');

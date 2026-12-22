@@ -44,7 +44,8 @@ async function submit(intent = 'register', password = 'one long test passphrase'
 
 test('registration, session rotation, logout and case-insensitive login', async () => {
     expect(await getAccount()).toBeNull();
-    expect(await submit()).toEqual({ error: '' });
+    const password = 'Test0008';
+    expect(await submit('register', password)).toEqual({ error: '' });
     for (const name of [ACCESS, REFRESH])
         expect(set).toHaveBeenCalledWith(
             name,
@@ -60,14 +61,14 @@ test('registration, session rotation, logout and case-insensitive login', async 
         digest: digest(refresh),
         access_digest: digest(first),
     });
-    expect((await submit()).error).toBeTruthy();
+    expect((await submit('register', password)).error).toBeTruthy();
     await logout();
     expect(rotate(undefined, refresh)).toBeUndefined();
     jar.set(ACCESS, first);
     expect(await getAccount()).toBeNull();
     expect((await submit('login', 'a wrong password')).error).toBeTruthy();
     expect(await getAccount()).toBeNull();
-    expect(await submit('login', undefined, 'reader@example.org')).toEqual({
+    expect(await submit('login', password, 'reader@example.org')).toEqual({
         error: '',
     });
     expect(jar.get(ACCESS)).not.toEqual(first);
@@ -77,7 +78,7 @@ test('registration, session rotation, logout and case-insensitive login', async 
 });
 
 test('invalid input and throttled requests create no accounts', async () => {
-    expect((await submit('register', 'short')).error).toBeTruthy();
+    expect((await submit('register', 'short07')).error).toBeTruthy();
     expect((await submit('register', undefined, 'bad')).error).toBeTruthy();
     expect((await submit('login')).error).toBeTruthy();
     database().exec('UPDATE attempts SET total=10');

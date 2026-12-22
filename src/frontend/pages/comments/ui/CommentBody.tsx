@@ -6,9 +6,9 @@ import { DiscussionSkeleton } from '@/frontend/widgets/discussion';
 import type { CommentBodyProps } from '../model/types';
 
 /** При возврате к статье скрывает обсуждение, не размонтируя его. */
-export function CommentBody({ id, children }: CommentBodyProps) {
+export function CommentBody({ id, children, saved }: CommentBodyProps) {
     const t = useTranslations();
-    const pending = useDestination() === postUrl(id);
+    const pending = useDestination() === postUrl(id, saved);
     return (
         <>
             {pending && (

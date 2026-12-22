@@ -5,7 +5,7 @@ import { z } from 'zod';
 export const credentials = z.object({
     intent: z.enum(['register', 'login']),
     email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
-    password: z.string().min(15).max(128),
+    password: z.string().min(8).max(128),
 });
 
 /** Общие ограничения имени при регистрации и последующих правках профиля. */

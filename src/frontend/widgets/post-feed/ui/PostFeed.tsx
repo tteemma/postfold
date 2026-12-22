@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { Plus, Bookmark, Infinity as InfinityIcon } from 'lucide-react';
 import { BookmarkButton, useBookmarks } from '@/frontend/features/bookmark-post';
+import { useAccount } from '@/frontend/entities/account';
 import { PostCard } from '@/frontend/entities/post';
 import { FEED_URL } from '@/frontend/shared/config/const';
 import { Button, ButtonLink, EmptyState } from '@/frontend/shared/ui';
@@ -18,6 +19,8 @@ import * as S from './PostFeed.styles';
 /** Общая лента выделяет первый пост, а закладки показывают все карточки в одной группе. */
 export function PostFeed({ initial, saved }: PostFeedProps) {
     const t = useTranslations();
+    const account = useAccount((state) => state.account);
+    const openAuth = useAccount((state) => state.openAuth);
     const { page, ready, pending, error, more, infinite, canObserve, toggleInfinite, view, changeView } =
         useFeed(initial);
     const savedPosts = useBookmarks((state) => (saved ? state.posts : null));
@@ -73,8 +76,12 @@ export function PostFeed({ initial, saved }: PostFeedProps) {
                 <EmptyState>
                     <Bookmark size={36} />
                     <h2>{t('Feed.empty')}</h2>
-                    <p>{t('Feed.emptyHint')}</p>
-                    <ButtonLink href={FEED_URL}>{t('Common.browse')}</ButtonLink>
+                    <p>{t(account ? 'Feed.emptyHint' : 'Bookmarks.signIn')}</p>
+                    {account ? (
+                        <ButtonLink href={FEED_URL}>{t('Common.browse')}</ButtonLink>
+                    ) : (
+                        <Button onClick={openAuth}>{t('Account.signIn')}</Button>
+                    )}
                 </EmptyState>
             )}
             <S.Cards data-view={view} ref={cards}>
@@ -83,6 +90,7 @@ export function PostFeed({ initial, saved }: PostFeedProps) {
                         key={post.id}
                         post={post}
                         view={view}
+                        saved={saved}
                         eager={saved && index === 0}
                         action={<BookmarkButton post={post} onRemove={saved ? () => onRemoved(index) : undefined} />}
                     />

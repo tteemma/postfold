@@ -10,16 +10,17 @@ import { rememberPreview } from '../lib/preview';
 import * as S from './PostCard.styles';
 
 /** Сохраняет превью при переходе по ссылке, оставляя действие отдельной кнопкой. */
-export function PostCard({ post, view, eager, action }: PostCardProps) {
+export function PostCard({ post, view, eager, action, saved }: PostCardProps) {
     const t = useTranslations();
     const image = useRef<HTMLImageElement>(null);
-    const pending = useDestination() === postUrl(post.id);
+    const href = postUrl(post.id, saved);
+    const pending = useDestination() === href;
     const featured = view === 'featured';
     return (
         <S.Card className={'card ' + view}>
             <NavigationLink
                 className='card-body'
-                href={postUrl(post.id)}
+                href={href}
                 prefetch={false}
                 onNavigate={() => rememberPreview(post.id, image.current)}
             >

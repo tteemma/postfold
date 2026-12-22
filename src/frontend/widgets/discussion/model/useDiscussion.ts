@@ -1,3 +1,4 @@
+import { commentsUrl } from '@/frontend/shared/lib/routes';
 import { useState } from 'react';
 import { useAccount } from '@/frontend/entities/account';
 import type { CommentData } from '@/shared/contracts';
@@ -9,7 +10,7 @@ import type { DiscussionProps, DiscussionState, Sort, Filters } from './types';
  * Считает комментарии вместе с ответами до фильтрации, а совпадения — по корням.
  * Скрытые ветки остаются в списке, чтобы не потерять открытый черновик при смене фильтров.
  */
-export function useDiscussion({ id, comments, compact }: DiscussionProps): DiscussionState {
+export function useDiscussion({ id, comments, compact, saved }: DiscussionProps): DiscussionState {
     const account = useAccount((state) => state.account);
     const { activity, update, counts, save } = useActivity(id);
     const [published, setPublished] = useState<CommentData>();
@@ -61,7 +62,7 @@ export function useDiscussion({ id, comments, compact }: DiscussionProps): Discu
         replyCounts: counts,
         controls: {
             count,
-            linkTo: compact ? id : undefined,
+            linkTo: compact ? commentsUrl(id, saved) : undefined,
             sort,
             filters,
             onSort(next) {

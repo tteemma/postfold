@@ -114,7 +114,7 @@ export async function confirmRegistration(token: string, password: string) {
         typeof token !== 'string' ||
         !/^[a-f0-9]{64}$/.test(token) ||
         typeof password !== 'string' ||
-        password.length < 15 ||
+        password.length < 8 ||
         password.length > 128
     )
         return t('Account.invalidLink');

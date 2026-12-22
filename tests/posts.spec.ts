@@ -1,23 +1,7 @@
-import { confirmMail } from './mail';
+import { register } from './mail';
 import { test, expect, type Page } from '@playwright/test';
 
 const discussionLink = (page: Page) => page.getByRole('link', { name: /^\d+ comments?$/ });
-
-async function register(page: Page) {
-    const email = crypto.randomUUID() + '@example.org';
-    const password = crypto.randomUUID();
-    await page.getByRole('button', { name: 'Add a comment…' }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByText('Create account').click();
-    await dialog.getByLabel('Name', { exact: true }).fill('Demo');
-    await dialog.getByLabel('Email').fill(email);
-    await dialog.getByLabel('Password').fill(password);
-    await dialog.getByRole('button', { name: 'Create account' }).click();
-    await confirmMail(page, email, password);
-    await expect(dialog).toBeHidden();
-    await expect(page.getByLabel('Account, Demo')).toBeVisible();
-    return { email, password };
-}
 
 test('login persists across reloads and logout clears access', async ({ page }) => {
     test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
@@ -41,7 +25,9 @@ test('login persists across reloads and logout clears access', async ({ page }) 
 });
 
 test('pagination, bookmarks and reading', async ({ page }) => {
+    test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
     await page.goto('/');
+    await register(page);
     const cards = page.locator('.card');
     await expect(cards).toHaveCount(12);
     await page.getByText('Show More').click();
@@ -51,11 +37,45 @@ test('pagination, bookmarks and reading', async ({ page }) => {
     await page.getByText('Saved', { exact: true }).click();
     await expect(cards).toHaveCount(1);
     await cards.first().locator('a').click();
-    await expect(page).toHaveURL(/\/post-1$/);
+    await expect(page.getByRole('link', { name: 'Previous post' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Next post' })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/post-1\?saved=1$/);
     await expect(page.locator('article p')).toContainText('quia et suscipit');
     await discussionLink(page).click();
-    await expect(page).toHaveURL(/\/post-1-comments$/);
+    await expect(page).toHaveURL(/\/post-1-comments\?saved=1$/);
 });
+test('reader arrows follow saved card order and retain the saved context', async ({ page }) => {
+    test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
+    await page.goto('/');
+    await register(page);
+    for (const id of [1, 4, 8]) {
+        const save = page.getByLabel('Save post ' + id, { exact: true });
+        await save.click();
+        await expect(save).toHaveAttribute('aria-pressed', 'true');
+    }
+    await page.getByRole('link', { name: 'Saved', exact: true }).click();
+    await page.locator('.saved-feed .card a').first().click();
+    const previous = page.getByRole('link', { name: 'Previous post' });
+    const next = page.getByRole('link', { name: 'Next post' });
+    await expect(previous).toHaveCount(0);
+    await expect(next).toHaveAttribute('href', '/post-4?saved=1');
+    await next.click();
+    await expect(page).toHaveURL(/post-4\?saved=1$/);
+    await page.reload();
+    await expect(previous).toHaveAttribute('href', '/post-8?saved=1');
+    await expect(next).toHaveAttribute('href', '/post-1?saved=1');
+    await discussionLink(page).click();
+    await expect(page).toHaveURL(/post-4-comments\?saved=1$/);
+    const back = page.getByRole('navigation', { name: 'Return navigation' }).getByRole('link');
+    await back.click();
+    await expect(page).toHaveURL(/post-4\?saved=1$/);
+    await next.click();
+    await expect(page).toHaveURL(/post-1\?saved=1$/);
+    await expect(next).toHaveCount(0);
+    await back.click();
+    await expect(page).toHaveURL(/\/\?saved=1$/);
+});
+
 test('mobile deep link and confirmed write', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     test.skip(!!process.env.BASE_URL, 'Writes to the isolated database');
@@ -93,7 +113,9 @@ test('last page and failed submission preserve state', async ({ page }) => {
 });
 
 test('reading preferences, loaded covers and keyboard bookmarks', async ({ page }) => {
+    test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
     await page.goto('/');
+    await register(page);
     const lead = page.locator('.featured img');
     await expect.poll(() => lead.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Dark theme' }).click();
@@ -125,13 +147,17 @@ test('a dropped connection on a direct post link recovers', async ({ page }) => 
 });
 
 test('bookmarks stay in sync on the post, discussion and saved feed', async ({ page }) => {
+    test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/post-1');
+    await register(page);
     const toggle = page.getByRole('button', { name: 'Save post 1', exact: true });
-    await expect(toggle).toHaveText('Save');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    const write = page.waitForResponse((response) => response.request().method() === 'POST');
     await toggle.click();
-    await expect(toggle).toHaveText('Saved');
+    expect((await write).ok()).toBe(true);
     await page.reload();
+    await expect(toggle).toBeEnabled();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await discussionLink(page).click();
     await expect(page).toHaveURL(/\/post-1-comments$/);
@@ -144,8 +170,8 @@ test('bookmarks stay in sync on the post, discussion and saved feed', async ({ p
     await toggle.click();
     await page.getByRole('link', { name: 'Saved', exact: true }).click();
     await page.locator('.saved-feed .card a').click();
-    await expect(page).toHaveURL(/\/post-1$/);
-    await expect(toggle).toHaveText('Saved');
+    await expect(page).toHaveURL(/\/post-1\?saved=1$/);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the server renders the post with Emotion styles before hydration', async ({ browser, baseURL }) => {
@@ -158,7 +184,7 @@ test('the server renders the post with Emotion styles before hydration', async (
         await page.goto('/post-1');
         await expect(page.locator('article')).toHaveCSS('max-width', '830px');
         await expect(page.locator('article h1')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Save post 1' })).toHaveCSS('border-radius', '32px');
+        await expect(page.getByRole('button', { name: 'Save post 1' })).toHaveCSS('border-radius', '50%');
     } finally {
         await context.close();
     }
@@ -408,12 +434,21 @@ test('public comments and their replies survive logout, reload and another brows
     }
 });
 
-test('guest bookmarks merge only with consent and persist on the account', async ({ page }) => {
-    if (process.env.BASE_URL) throw Error('Requires isolated database');
+test('legacy bookmarks merge only with consent and persist on the account', async ({ page }) => {
+    test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
     await page.goto('/');
+    await page.evaluate(() =>
+        localStorage.setItem(
+            'postfold',
+            JSON.stringify([{ id: 1, userId: 1, title: 'Post title 1', body: 'quia et suscipit' }]),
+        ),
+    );
     const save = page.getByLabel('Save post 1', { exact: true });
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
     await save.click();
-    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Escape');
     await page.goto('/post-1');
     await register(page);
     await expect(save).toHaveAttribute('aria-pressed', 'false');
@@ -430,7 +465,10 @@ test('guest bookmarks merge only with consent and persist on the account', async
     await expect(like).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('two guest tabs keep concurrent saves', async ({ page, context }) => {
+test('two account tabs keep concurrent saves', async ({ page, context }) => {
+    test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
+    await page.goto('/');
+    await register(page);
     const other = await context.newPage();
     await Promise.all([page.goto('/'), other.goto('/')]);
     const save = page.getByLabel('Save post 1', { exact: true });
@@ -440,4 +478,29 @@ test('two guest tabs keep concurrent saves', async ({ page, context }) => {
         for (const id of [1, 2])
             await expect(tab.getByLabel('Save post ' + id, { exact: true })).toHaveAttribute('aria-pressed', 'true');
     await other.close();
+});
+
+test('favorites are visible only to their account', async ({ page }) => {
+    test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
+    await page.goto('/post-1');
+    const first = await register(page);
+    const save = page.getByRole('button', { name: 'Save post 1' });
+    const write = page.waitForResponse((response) => response.request().method() === 'POST');
+    await save.click();
+    expect((await write).ok()).toBe(true);
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await page.getByLabel('Account, Demo').click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await register(page);
+    await expect(save).toBeEnabled();
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await page.getByLabel('Account, Demo').click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Email').fill(first.email);
+    await dialog.getByLabel('Password').fill(first.password);
+    await dialog.getByRole('button', { name: 'Sign in' }).click();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
 });

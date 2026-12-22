@@ -15,17 +15,3 @@ export function readBookmarks(): Post[] {
     }
     return Array.from(valid.values());
 }
-
-/** Перезаписывает подборку целиком. Ошибку квоты обрабатывает провайдер. */
-export function saveBookmarks(posts: Post[]) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
-}
-
-/** Следит за изменением ключа и полной очисткой хранилища. Возвращает функцию отписки. */
-export function subscribeToBookmarks(sync: () => void) {
-    function onStorage(event: StorageEvent) {
-        if (event.key === STORAGE_KEY || event.key === null) sync();
-    }
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-}

@@ -2,7 +2,6 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState, type SyntheticEvent } from 'react';
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import { ArrowDownWideNarrow, Check, ChevronDown, Funnel } from 'lucide-react';
-import { commentsUrl } from '@/frontend/shared/lib/routes';
 import { NavigationLink, Button } from '@/frontend/shared/ui';
 import { SORT_OPTIONS } from '../config/const';
 import { filterOptions, selectedLabel } from '../model/filters';
@@ -62,9 +61,7 @@ export function CommentControls({ count, linkTo, sort, filters, subscribers, onS
             }}
         >
             <S.Bar>
-                <h2 aria-live='polite'>
-                    {linkTo ? <NavigationLink href={commentsUrl(linkTo)}>{title}</NavigationLink> : title}
-                </h2>
+                <h2 aria-live='polite'>{linkTo ? <NavigationLink href={linkTo}>{title}</NavigationLink> : title}</h2>
                 <S.Popup>
                     <Dropdown.Root modal={false}>
                         <Dropdown.Trigger asChild onClick={reveal} onKeyDown={reveal}>

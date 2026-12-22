@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 /** Адрес статьи и её встроенного обсуждения. */
 export interface PostPageProps {
+    /** Контекст закладок. Без него открыт общий каталог. */
+    saved?: boolean;
     /** Положительный целый ID из проверенного сегмента адреса. */
     id: number;
 }

@@ -19,7 +19,7 @@ export interface Bookmarks {
 
 /** Область синхронизации закладок между вкладками. */
 export interface BookmarksProviderProps {
-    /** Без сессии используется гостевой список. */
+    /** Без сессии подборка пуста. */
     account?: Account | null;
     /** Экраны с общим списком сохранённых постов. */
     children: ReactNode;
@@ -29,8 +29,6 @@ export interface BookmarksProviderProps {
 export interface BookmarkButtonProps {
     /** При добавлении сохраняется весь пост, при удалении проверяется его ID. */
     post: Post;
-    /** Включает текстовую подпись в режиме чтения. */
-    labelled?: boolean;
     /** Вызывается после успешного удаления для переноса фокуса в Saved. */
     onRemove?: () => void;
 }

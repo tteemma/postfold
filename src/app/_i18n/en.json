@@ -27,13 +27,13 @@
         "name": "Name",
         "email": "Email",
         "password": "Password",
-        "passwordHint": "Use at least 15 characters.",
+        "passwordHint": "Use at least 8 characters.",
         "registered": "Already registered?",
         "new": "New to Postfold?",
         "offline": "Couldn’t reach Postfold. Please try again.",
         "label": "Account, {name}",
         "invalidName": "Enter a display name with 1–60 characters.",
-        "invalidCredentials": "Enter a valid email and a password with 15–128 characters.",
+        "invalidCredentials": "Enter a valid email and a password with 8–128 characters.",
         "busy": "Please try again in a moment.",
         "tooMany": "Too many attempts. Try again in a minute.",
         "registrationFailed": "Could not create account. Try signing in.",
@@ -61,6 +61,7 @@
         "updateFailed": "Couldn’t save profile. Please try again."
     },
     "Bookmarks": {
+        "signIn": "Sign in to save posts to your favorites.",
         "saveLabel": "Save post {id}",
         "remove": "Remove from saved",
         "add": "Save post",

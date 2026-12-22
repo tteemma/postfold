@@ -55,9 +55,6 @@ export const Byline = styled.div`
     @media (max-width: 360px) {
         gap: 4px;
         font-size: 13px;
-        button[data-label] {
-            padding: 0 10px;
-        }
     }
     span[aria-hidden] {
         margin: 0 3px;

@@ -124,7 +124,7 @@ function AccountForm({ close }: AccountFormProps) {
                     type='password'
                     autoComplete={register ? 'new-password' : 'current-password'}
                     required
-                    minLength={register ? 15 : undefined}
+                    minLength={register ? 8 : undefined}
                     maxLength={128}
                     readOnly={pending}
                     aria-describedby={register ? 'password-help' : undefined}

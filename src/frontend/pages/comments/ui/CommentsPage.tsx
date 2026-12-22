@@ -10,7 +10,7 @@ import { CommentBody } from './CommentBody';
 import * as S from './CommentsPage.styles';
 
 /** Запускает загрузку обсуждения параллельно с постом, сохраняя 404 до отправки разметки. */
-export async function CommentsPage({ id }: CommentsPageProps) {
+export async function CommentsPage({ id, saved }: CommentsPageProps) {
     const request = getComments(id).catch(() => {
         console.error('Unexpected discussion failure', { id });
         return { status: 'unavailable' } as const;
@@ -19,12 +19,12 @@ export async function CommentsPage({ id }: CommentsPageProps) {
     if (!post) notFound();
     return (
         <S.Thread>
-            <PostNavigation post={post} />
+            <PostNavigation post={post} saved={saved} />
             <S.Subject>
                 <Cover id={id} variant='discussion' />
                 <h1>{post.title}</h1>
             </S.Subject>
-            <CommentBody id={id}>
+            <CommentBody id={id} saved={saved}>
                 <Suspense key={id} fallback={<DiscussionSkeleton />}>
                     <Comments request={request} id={id} />
                 </Suspense>

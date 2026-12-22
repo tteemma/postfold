@@ -10,7 +10,7 @@ import * as S from './PostPage.styles';
 
 function usePendingPost() {
     const href = useDestination();
-    return href ? parsePostSlug(href.slice(1)) : null;
+    return href ? parsePostSlug(href.slice(1).split(/[?#]/, 1)[0]) : null;
 }
 
 /** Сохраняет геометрию статьи и доступ к стрелкам во время перехода. */

@@ -11,12 +11,12 @@ import { Discussion, DiscussionError, DiscussionSkeleton } from '@/frontend/widg
 import { BelowPost, ArticleBody, ArticleRetry } from './ArticleBody';
 import * as S from './PostPage.styles';
 
-async function InlineDiscussion({ id }: PostPageProps) {
+async function InlineDiscussion({ id, saved }: PostPageProps) {
     const comments = await getComments(id);
     return (
         <div data-stream='inline'>
             {comments.status === 'ok' ? (
-                <Discussion key={id} id={id} comments={comments.comments} compact />
+                <Discussion key={id} id={id} comments={comments.comments} compact saved={saved} />
             ) : (
                 <DiscussionError />
             )}
@@ -25,7 +25,7 @@ async function InlineDiscussion({ id }: PostPageProps) {
 }
 
 /** Сохраняет навигацию при недоступном тексте и независимо загружает обсуждение. */
-export async function PostPage({ id }: PostPageProps) {
+export async function PostPage({ id, saved }: PostPageProps) {
     const t = await getTranslations();
     const reader = await getReader(id);
     if (!reader) notFound();
@@ -33,7 +33,7 @@ export async function PostPage({ id }: PostPageProps) {
     return (
         <>
             <S.Reader>
-                <PostNavigation />
+                <PostNavigation saved={saved} />
                 <ArticleBody>
                     {post ? (
                         <>
@@ -43,15 +43,15 @@ export async function PostPage({ id }: PostPageProps) {
                                 {t('Post.author', { id: post.userId })}
                                 <span aria-hidden='true'>·</span>
                                 <span>{t('Post.number', { id: post.id })}</span>
-                                <BookmarkButton post={post} labelled />
+                                <BookmarkButton post={post} />
                             </S.Byline>
-                            <PostSwitcher id={id} neighbors={neighbors} position={reader.position} />
+                            <PostSwitcher id={id} neighbors={neighbors} saved={saved} position={reader.position} />
                             <p>{post.body}</p>
                         </>
                     ) : (
                         <>
                             <ArticleRetry />
-                            <PostSwitcher id={id} neighbors={neighbors} />
+                            <PostSwitcher id={id} neighbors={neighbors} saved={saved} />
                         </>
                     )}
                 </ArticleBody>
@@ -59,7 +59,7 @@ export async function PostPage({ id }: PostPageProps) {
             {post && (
                 <BelowPost>
                     <Suspense key={id} fallback={<DiscussionSkeleton />}>
-                        <InlineDiscussion id={id} />
+                        <InlineDiscussion id={id} saved={saved} />
                     </Suspense>
                 </BelowPost>
             )}

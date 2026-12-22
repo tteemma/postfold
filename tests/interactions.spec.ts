@@ -1,7 +1,10 @@
+import { register } from './mail';
 import { expect, test } from '@playwright/test';
 
 test('a second tab can remove a bookmark while the reader stays open', async ({ page, context }) => {
+    test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
     await page.goto('/post-1');
+    await register(page);
     const saved = await context.newPage();
     await saved.goto('/?saved=1');
     await expect(saved.getByText('No saved posts yet')).toBeVisible();

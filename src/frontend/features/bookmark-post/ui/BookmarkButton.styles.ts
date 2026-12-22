@@ -16,22 +16,10 @@ export const Save = styled(Button)`
     background: #fff;
     color: #1c1d1f;
     box-shadow: 0 1px 6px #18252c15;
-    &[data-label] {
-        min-height: var(--control-size);
-        border-radius: 32px;
-        font-size: var(--label);
-        font-weight: 550;
-        gap: 8px;
-        padding: 0 17px;
-        background: var(--wash);
-        color: var(--ink);
-        border: 1px solid var(--line);
-        box-shadow: none;
-    }
     &[aria-pressed='true'] svg {
         paint-order: stroke fill;
     }
-    &:not([data-label])[aria-pressed='true'] svg {
+    &[aria-pressed='true'] svg {
         width: 24px;
         height: 24px;
     }

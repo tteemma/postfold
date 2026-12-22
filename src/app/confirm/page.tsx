@@ -45,7 +45,7 @@ export default function Confirm() {
                 label={t('Account.password')}
                 autoComplete='current-password'
                 required
-                minLength={15}
+                minLength={8}
                 maxLength={128}
             />
             {error && <p role='alert'>{error}</p>}

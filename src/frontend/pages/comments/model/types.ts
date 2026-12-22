@@ -3,6 +3,8 @@ import type { getComments } from '@/server/comments';
 
 /** Отдельная страница публичного обсуждения. */
 export interface CommentsPageProps {
+    /** Контекст закладок. Без него открыт общий каталог. */
+    saved?: boolean;
     /** Проверенный маршрутизатором номер поста. */
     id: number;
 }

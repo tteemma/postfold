@@ -9,7 +9,7 @@ test('refresh before SSR, protected action and logout without access', async ({ 
     await dialog.getByText('Create account').click();
     await dialog.getByLabel('Name', { exact: true }).fill('Token Reader');
     const email = crypto.randomUUID() + '@example.org';
-    const password = crypto.randomUUID();
+    const password = crypto.randomUUID().slice(0, 8);
     await dialog.getByLabel('Email').fill(email);
     await dialog.getByLabel('Password').fill(password);
     await dialog.getByRole('button', { name: 'Create account' }).click();
