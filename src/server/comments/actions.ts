@@ -5,7 +5,7 @@ import { database } from '../shared/database';
 import { allowAttempt } from '../shared/attempts';
 import { SourceError } from '../shared/json-placeholder';
 import { getAccount } from '../auth';
-import { hasLocalRoot, saveComment } from './storage';
+import { hasLocalRoot, saveComment, updateComment } from './storage';
 import { commentFields, publicationFor } from './publication';
 import { createComment, findComments } from './repository';
 import type { PublishResult } from './types';
@@ -84,4 +84,27 @@ export async function reactions(expected: number, postId: number, key?: string, 
         liked: Object.fromEntries(rows.map((row) => [String(row.comment_key), !!row.mine])),
         totals: Object.fromEntries(rows.map((row) => [String(row.comment_key), Number(row.total)])),
     };
+}
+
+/** Меняет локальную публикацию по сессии. Устаревший редактор не перезаписывает новую версию. */
+export async function editComment(
+    postId: number,
+    id: number,
+    revision: number,
+    form: FormData,
+): Promise<PublishResult> {
+    if (
+        ![postId, id].every((value) => Number.isSafeInteger(value) && value > 0) ||
+        !Number.isSafeInteger(revision) ||
+        revision < 0 ||
+        !(form instanceof FormData)
+    )
+        return { status: 'invalid' };
+    const body = commentFields.shape.body.safeParse(form.get('body'));
+    if (!body.success) return { status: 'invalid' };
+    const account = await getAccount();
+    if (!account || form.get('accountId') !== String(account.id)) return { status: 'unauthorized' };
+    if (!allowAttempt('comment', String(account.id))) return { status: 'limited' };
+    const comment = updateComment(postId, id, revision, account, body.data);
+    return comment ? { status: 'ok', comment } : { status: 'unavailable' };
 }

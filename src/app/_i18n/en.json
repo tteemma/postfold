@@ -107,6 +107,11 @@
         "navigation": "Post navigation"
     },
     "Comments": {
+        "actions": "Comment actions",
+        "edit": "Edit",
+        "saveEdit": "Save",
+        "edited": "edited",
+        "editFailed": "Could not save. Copy your text and reload the page.",
         "loading": "Loading comments",
         "error": "Couldn’t load comments.",
         "add": "Add a comment…",

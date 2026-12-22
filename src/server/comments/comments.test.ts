@@ -1,7 +1,7 @@
 import { database } from '../shared/database';
 import { beforeEach, afterEach, expect, test, vi } from 'vitest';
 import { getAccount } from '../auth';
-import { publish, reactions } from './actions';
+import { editComment, publish, reactions } from './actions';
 import { getComments } from './index';
 
 vi.mock('server-only', () => ({}));
@@ -164,7 +164,9 @@ test('лимит публикаций действует до обращения
 
 test('лайки разделяют источники, проверяют пост и не удваиваются при повторе', async () => {
     const db = database();
-    db.exec("INSERT INTO comments VALUES(40,2,7,NULL,'body'),(41,2,7,'local-40','reply')");
+    db.exec(
+        "INSERT INTO comments(id,post_id,account_id,parent_key,body) VALUES(40,2,7,NULL,'body'),(41,2,7,'local-40','reply')",
+    );
     vi.stubGlobal(
         'fetch',
         vi.fn(async () => Response.json([{ ...fields, id: 40 }])),
@@ -176,4 +178,27 @@ test('лайки разделяют источники, проверяют по�
     expect((await reactions(7, 2))?.totals).toEqual({ 'local-40': 1, 'local-41': 1, 'remote-40': 1 });
     await reactions(7, 2, 'local-40', false);
     expect((await reactions(7, 2, 'local-40', false))?.liked).toEqual({ 'remote-40': true, 'local-41': true });
+});
+
+test('редактирование проверяет владельца, пост и версию и сохраняет ветку', async () => {
+    database().exec("INSERT INTO comments(id,post_id,account_id,parent_key,body) VALUES(42,9,7,'remote-1','original')");
+    const data = form();
+    vi.mocked(getAccount).mockResolvedValueOnce({ id: 8, name: 'Other' });
+    data.set('accountId', '8');
+    expect((await editComment(9, 42, 0, data)).status).not.toBe('ok');
+    data.set('accountId', '7');
+    expect((await editComment(10, 42, 0, data)).status).not.toBe('ok');
+    data.set('body', '  ');
+    expect((await editComment(9, 42, 0, data)).status).toBe('invalid');
+    data.set('body', '  changed  ');
+    expect(await editComment(9, 42, 0, data)).toMatchObject({
+        status: 'ok',
+        comment: { id: 42, body: 'changed', revision: 1, parentKey: 'remote-1' },
+    });
+    data.set('body', 'stale');
+    expect((await editComment(9, 42, 0, data)).status).not.toBe('ok');
+    expect(database().prepare('SELECT body,revision FROM comments WHERE id=42').get()).toEqual({
+        body: 'changed',
+        revision: 1,
+    });
 });

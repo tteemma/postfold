@@ -113,3 +113,24 @@ export const Message = styled.div`
     color: var(--muted);
     font-size: 14px;
 `;
+
+export const Suggestions = styled.div`
+    display: grid;
+    margin-top: 6px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    button {
+        justify-content: flex-start;
+        padding: 8px 12px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        text-align: left;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+    button[data-active='true'],
+    button:hover {
+        background: var(--wash);
+    }
+`;

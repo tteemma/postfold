@@ -32,7 +32,7 @@ export function storedComments(postId: number): CommentData[] {
     const rows = database()
         .prepare(
             `
-    SELECT c.id,c.body,c.parent_key,a.id AS author_id,a.name,a.avatar_key
+    SELECT c.id,c.body,c.revision,c.parent_key,a.id AS author_id,a.name,a.avatar_key
     FROM comments c JOIN accounts a ON a.id=c.account_id
     WHERE c.post_id=? ORDER BY c.id
   `,
@@ -49,9 +49,37 @@ export function storedComments(postId: number): CommentData[] {
         }
         return {
             id: Number(row.id),
+            ...(row.revision ? { revision: Number(row.revision) } : {}),
             ...publicationFor(author, String(row.body)),
             author,
             parentKey: row.parent_key === null ? undefined : String(row.parent_key),
         };
     });
+}
+
+/** Обновляет только текущую версию собственной записи, сохраняя автора и ветку. */
+export function updateComment(
+    postId: number,
+    id: number,
+    revision: number,
+    author: Account,
+    body: string,
+): CommentData | undefined {
+    const row = database()
+        .prepare(
+            `
+        UPDATE comments SET body=?, revision=revision+1
+        WHERE post_id=? AND id=? AND account_id=? AND revision=? AND body<>?
+        RETURNING parent_key, revision
+    `,
+        )
+        .get(body, postId, id, author.id, revision, body);
+    if (!row) return;
+    return {
+        id,
+        author,
+        ...publicationFor(author, body),
+        revision: Number(row.revision),
+        parentKey: row.parent_key === null ? undefined : String(row.parent_key),
+    };
 }

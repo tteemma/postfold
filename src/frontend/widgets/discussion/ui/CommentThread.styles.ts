@@ -1,3 +1,4 @@
+import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import styled from '@emotion/styled';
 
 export const Responses = styled.div`
@@ -38,12 +39,37 @@ export const Responses = styled.div`
     }
     @media (max-width: 700px) {
         margin-left: 48px;
-        form {
+        > form {
             margin-left: -48px;
             width: calc(100% + 48px);
         }
         section {
             margin-left: -12px;
+        }
+    }
+`;
+
+export const Menu = styled(Dropdown.Content)`
+    z-index: 20;
+    min-width: 154px;
+    padding: 5px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 6px 24px #0002;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    [role='menuitem'] {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 40px;
+        padding: 0 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        &[data-highlighted] {
+            background: var(--wash);
+            outline: none;
         }
     }
 `;

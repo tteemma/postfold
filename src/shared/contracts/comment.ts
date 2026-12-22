@@ -16,4 +16,6 @@ export type CommentData = z.infer<typeof commentSchema> & {
     author?: Account;
     /** Ключ корня local-{id} или remote-{id}. У корневого комментария отсутствует. */
     parentKey?: string;
+    /** Номер правки. У исходного текста отсутствует или равен нулю. */
+    revision?: number;
 };

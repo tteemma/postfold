@@ -509,3 +509,76 @@ test('favorites are visible only to their account', async ({ page }) => {
     await dialog.getByRole('button', { name: 'Sign in' }).click();
     await expect(save).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('reply to a reply keeps the thread and supports participant mentions', async ({ page }) => {
+    test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/post-5-comments');
+    await register(page);
+    const root = page.locator('section').filter({ hasText: 'Comment 1' }).first();
+    const reply = (name: string) => root.getByRole('button', { name, exact: true });
+    await reply('Reply').click();
+    await root.locator('textarea').fill('First response');
+    await reply('Post reply').click();
+    await root.locator('section').getByRole('button', { name: 'Reply', exact: true }).click();
+    const field = root.locator('textarea');
+    await expect(field).toHaveValue('@Demo ');
+    await expect(reply('Post reply')).toBeDisabled();
+    await reply('1 reply').click();
+    await expect(reply('Reply')).toBeVisible();
+    await reply('1 reply').click();
+    await field.focus();
+    await field.pressSequentially('thanks @aut');
+    await expect(reply('@Author')).toBeVisible();
+    await field.press('Enter');
+    await expect(field).toHaveValue('@Demo thanks @Author ');
+    await reply('Post reply').click();
+    await expect(reply('2 replies')).toBeVisible();
+    await page.reload();
+    await reply('2 replies').click();
+    await expect(root.locator('section')).toHaveCount(2);
+    await expect(root.locator('section').last()).toContainText('@Demo thanks @Author');
+    await expect(root.locator('section section')).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('authors can cancel and save edits to comments and replies', async ({ page }) => {
+    test.skip(!!process.env.BASE_URL, 'Uses an isolated database');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/post-9-comments');
+    await register(page);
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await page.getByLabel('Comment', { exact: true }).fill('Original text');
+    await button('Post comment').click();
+    const root = page.locator('section').filter({ hasText: 'Original text' }).first();
+    await root.getByRole('button', { name: 'Reply', exact: true }).click();
+    await root.locator('textarea').fill('Original reply');
+    await button('Post reply').click();
+    await expect(page.getByText('Original reply')).toBeVisible();
+    const field = page.getByRole('textbox', { name: 'Edit', exact: true });
+    for (const [index, text] of ['Original reply', 'Original text'].entries()) {
+        const open = async () => {
+            await button('Comment actions')
+                .nth(1 - index)
+                .click();
+            await page.getByRole('menuitem', { name: 'Edit' }).click();
+            await expect(field).toHaveValue(text);
+        };
+        await open();
+        await field.fill('Discard me');
+        await button('Cancel').click();
+        await open();
+        await expect(button('Save')).toBeDisabled();
+        await field.fill(text + ' updated');
+        await button('Save').click();
+        await expect(page.getByText(text + ' updated', { exact: true })).toBeVisible();
+    }
+    await page.reload();
+    await page
+        .locator('section')
+        .filter({ hasText: 'Original text updated' })
+        .getByRole('button', { name: '1 reply' })
+        .click();
+    await expect(page.getByText('Original reply updated')).toBeVisible();
+    await expect(page.getByText('(edited)', { exact: true })).toHaveCount(2);
+});

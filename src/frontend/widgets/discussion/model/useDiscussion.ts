@@ -25,7 +25,7 @@ export function useDiscussion({ id, comments, compact, saved }: DiscussionProps)
     const count = threads.reduce((sum, thread) => sum + 1 + thread.replies.length, 0);
 
     function add(comment: CommentData) {
-        update((prev) => ({ ...prev, added: [...prev.added, comment] }));
+        update((prev) => ({ ...prev, added: [...prev.added.filter((entry) => entry.id !== comment.id), comment] }));
     }
 
     function clearFilters() {
@@ -80,6 +80,7 @@ export function useDiscussion({ id, comments, compact, saved }: DiscussionProps)
         published,
         clearPublished,
         clearFilters,
+        edit: add,
         publish,
         reply,
         toggleLike,

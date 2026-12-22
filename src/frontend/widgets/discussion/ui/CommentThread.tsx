@@ -1,6 +1,8 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { ChevronDown, ThumbsUp } from 'lucide-react';
+import * as Dropdown from '@radix-ui/react-dropdown-menu';
+import type { CommentData } from '@/shared/contracts';
+import { ChevronDown, ThumbsUp, EllipsisVertical, Pencil } from 'lucide-react';
 import { Avatar, useAccount } from '@/frontend/entities/account';
 import { Comment } from '@/frontend/entities/comment';
 import { PublishCommentForm } from '@/frontend/features/publish-comment';
@@ -12,6 +14,7 @@ import * as S from './CommentThread.styles';
 export function CommentThread({
     id,
     thread,
+    participants,
     published,
     onToggleReplies,
     hidden,
@@ -19,19 +22,73 @@ export function CommentThread({
     likedReplies,
     replyCounts,
     onReply,
+    onEdit,
 }: CommentThreadProps) {
     const t = useTranslations();
     const account = useAccount((state) => state.account);
     const openAuth = useAccount((state) => state.openAuth);
-    const [replying, setReplying] = useState(false);
+    const [rootReplying, setRootReplying] = useState(false);
+    const [replying, setReplying] = useState<number | null>(null);
     const [expanded, setExpanded] = useState(false);
-    if (hidden && !replying) return null;
+    const [editing, setEditing] = useState<CommentData[]>([]);
+    if (hidden && !rootReplying && !replying && !editing.length) return null;
+
+    function editControls(entry: CommentData) {
+        if (!account || entry.author?.id !== account.id) return {};
+        const original = editing.find((item) => item.id === entry.id);
+        if (original)
+            return {
+                editor: (
+                    <PublishCommentForm
+                        postId={id}
+                        participants={participants}
+                        original={original}
+                        onPublished={onEdit}
+                        onCancel={() => setEditing((items) => items.filter((item) => item.id !== entry.id))}
+                    />
+                ),
+            };
+        return {
+            menu: (
+                <Dropdown.Root modal={false}>
+                    <Dropdown.Trigger asChild>
+                        <Button variant='plain' aria-label={t('Comments.actions')}>
+                            <EllipsisVertical size={19} />
+                        </Button>
+                    </Dropdown.Trigger>
+                    <Dropdown.Portal>
+                        <S.Menu align='end' sideOffset={4}>
+                            <Dropdown.Item onSelect={() => setEditing((items) => [...items, entry])}>
+                                <Pencil size={16} /> {t('Comments.edit')}
+                            </Dropdown.Item>
+                        </S.Menu>
+                    </Dropdown.Portal>
+                </Dropdown.Root>
+            ),
+        };
+    }
     const { comment, liked, replies } = thread;
+    function editor(recipient?: string) {
+        return (
+            <PublishCommentForm
+                postId={id}
+                parentKey={thread.key}
+                participants={participants}
+                recipient={recipient}
+                onCancel={() => (recipient === undefined ? setRootReplying(false) : setReplying(null))}
+                onPublished={(value) => {
+                    onReply(value);
+                    setExpanded(true);
+                }}
+            />
+        );
+    }
     return (
         <Comment
             photo={comment.author ? <Avatar account={comment.author} /> : undefined}
             mine={thread.mine}
             comment={comment}
+            {...editControls(comment)}
             hidden={hidden}
             fresh={!!comment.author && published?.id === comment.id}
         >
@@ -46,8 +103,8 @@ export function CommentThread({
                         <ThumbsUp size={17} fill={liked ? 'currentColor' : 'none'} />
                         {thread.total || (liked && 1)}
                     </Button>
-                    {!replying && (
-                        <Button variant='plain' onClick={() => (account ? setReplying(true) : openAuth())}>
+                    {!rootReplying && (
+                        <Button variant='plain' onClick={() => (account ? setRootReplying(true) : openAuth())}>
                             {t('Comments.reply')}
                         </Button>
                     )}
@@ -65,30 +122,21 @@ export function CommentThread({
                         </Button>
                     )}
                 </div>
-                {replying && (
-                    <PublishCommentForm
-                        postId={id}
-                        parentKey={thread.key}
-                        onCancel={() => setReplying(false)}
-                        onPublished={(value) => {
-                            onReply(value);
-                            setReplying(false);
-                            setExpanded(true);
-                        }}
-                    />
-                )}
-                {expanded &&
+                {rootReplying && editor()}
+                {(expanded || replying !== null || editing.some((item) => item.parentKey)) &&
                     replies.map((reply) => (
                         <Comment
                             mine={!!account && reply.author?.id === account.id}
                             photo={reply.author ? <Avatar account={reply.author} /> : undefined}
                             key={reply.id}
+                            hidden={!expanded}
                             comment={reply}
+                            {...editControls(reply)}
                             fresh={published?.id === reply.id}
                         >
-                            {account && (
-                                <S.Responses>
-                                    <div>
+                            <S.Responses>
+                                <div>
+                                    {account && (
                                         <Button
                                             variant='plain'
                                             aria-label={t('Comments.like', { name: reply.name })}
@@ -102,9 +150,18 @@ export function CommentThread({
                                             {replyCounts['local-' + reply.id] ||
                                                 (likedReplies['local-' + reply.id] && 1)}
                                         </Button>
-                                    </div>
-                                </S.Responses>
-                            )}
+                                    )}
+                                    {!replying && (
+                                        <Button
+                                            variant='plain'
+                                            onClick={() => (account ? setReplying(reply.id) : openAuth())}
+                                        >
+                                            {t('Comments.reply')}
+                                        </Button>
+                                    )}
+                                </div>
+                                {replying === reply.id && editor(reply.name)}
+                            </S.Responses>
                         </Comment>
                     ))}
             </S.Responses>

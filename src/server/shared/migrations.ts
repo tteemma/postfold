@@ -66,8 +66,12 @@ function userData(db: DatabaseSync) {
  CREATE INDEX likes_by_comment ON likes(post_id,comment_key);
  `);
 }
+function commentRevisions(db: DatabaseSync) {
+    db.exec('ALTER TABLE comments ADD COLUMN revision INTEGER NOT NULL DEFAULT 0');
+}
+
 // Номер версии соответствует числу применённых шагов. Новые шаги добавляем только в конец.
-const migrations = [initialSchema, expiryIndexes, userData];
+const migrations = [initialSchema, expiryIndexes, userData, commentRevisions];
 
 /** Применяет все недостающие версии атомарно. Вызывается до первого запроса на новом соединении. */
 export function migrate(db: DatabaseSync) {
@@ -81,7 +85,7 @@ export function migrate(db: DatabaseSync) {
         // Даже при совпадении версии не принимаем базу без обязательных полей.
         db.prepare('SELECT id,name,email,salt,password_hash,avatar_key FROM accounts');
         db.prepare('SELECT digest,account_id,expires,access_digest,access_expires,previous_digest FROM sessions');
-        db.prepare('SELECT id,post_id,account_id,parent_key,body FROM comments');
+        db.prepare('SELECT id,post_id,account_id,parent_key,body,revision FROM comments');
         db.prepare('SELECT digest,total,expires FROM attempts');
         db.prepare('SELECT email,name,salt,password_hash,digest,expires FROM registrations');
         db.prepare('INSERT INTO registrations(email) VALUES(?) ON CONFLICT(email) DO NOTHING');

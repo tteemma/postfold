@@ -5,6 +5,10 @@ import type { CommentData } from '@/shared/contracts';
 export interface CommentProps {
     /** Текст и публичные сведения об авторе. */
     comment: CommentData;
+    /** Меню владельца. Отсутствует у чужой публикации. */
+    menu?: ReactNode;
+    /** Заменяет текст во время правки. Без редактора выводится сохранённая версия. */
+    editor?: ReactNode;
     /** Скрывает запись без размонтирования вложенной формы. */
     hidden?: boolean;
     /** Выделяет аватар текущего пользователя. */

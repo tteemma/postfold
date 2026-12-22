@@ -25,6 +25,24 @@ export const Byline = styled.strong`
     margin-left: 54px;
     font-size: 14px;
     font-weight: 650;
+    padding-right: 36px;
+    small {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 13px;
+    }
+    > button {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+    }
+    > button:hover,
+    > button[data-state='open'] {
+        background: var(--wash);
+    }
 `;
 
 export const Avatar = styled.span`
@@ -59,4 +77,10 @@ export const Body = styled.p`
     white-space: pre-wrap;
     font-size: 15px;
     line-height: 1.5;
+`;
+
+export const Mention = styled.span`
+    font-weight: 650;
+    background: var(--wash);
+    border-radius: 4px;
 `;

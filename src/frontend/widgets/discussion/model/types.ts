@@ -139,6 +139,8 @@ export interface FilterPanelProps extends Pick<CommentControlsProps, 'filters' |
 
 /** Ветка с локальной формой ответа. */
 export interface CommentThreadProps {
+    /** Имена участников текущего обсуждения для подсказок при вводе @. */
+    participants: string[];
     /** ID поста для публикации ответа. */
     id: number;
     /** Корневой комментарий, отметка зрителя и ответы. */
@@ -155,6 +157,8 @@ export interface CommentThreadProps {
     likedReplies: Activity['liked'];
     /** Суммарные отметки ответов по составному ключу. */
     replyCounts: Record<string, number>;
+    /** Принимает подтверждённую правку корня или ответа. */
+    onEdit: (comment: CommentData) => void;
     /** Добавляет ответ после подтверждения сервером. */
     onReply: (comment: CommentData) => void;
 }
@@ -173,6 +177,8 @@ export interface DiscussionState {
     controls: CommentControlsProps;
     /** Последняя запись для подсветки после отправки. */
     published?: CommentData;
+    /** Заменяет текст без изменения порядка и состояния веток. */
+    edit: (comment: CommentData) => void;
     /** Добавляет корень и показывает его первым. */
     publish: (comment: CommentData) => void;
     /** Добавляет ответ и при необходимости сбрасывает фильтр веток без ответов. */

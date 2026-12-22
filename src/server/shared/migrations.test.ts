@@ -12,8 +12,10 @@ test('fresh schema enforces ownership and uses expiry indexes after a repeated m
     try {
         migrate(db);
         migrate(db);
-        expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
-        expect(() => db.exec("INSERT INTO comments VALUES(1,1,9,NULL,'body')")).toThrow(/FOREIGN KEY/);
+        expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
+        expect(() =>
+            db.exec("INSERT INTO comments(id,post_id,account_id,parent_key,body) VALUES(1,1,9,NULL,'body')"),
+        ).toThrow(/FOREIGN KEY/);
         for (const table of ['sessions', 'attempts']) {
             expect(db.prepare(`EXPLAIN QUERY PLAN DELETE FROM ${table} WHERE expires <= ?`).get(0)?.detail).toContain(
                 `${table}_by_expiry`,
@@ -53,7 +55,7 @@ test('closed backup restores legacy profiles, sessions and threads with stable I
                 CREATE TABLE sessions(digest TEXT PRIMARY KEY,account_id INTEGER REFERENCES accounts(id),expires INTEGER);
                 INSERT INTO sessions VALUES('session',7,1234);
                 CREATE TABLE comments(id INTEGER PRIMARY KEY,post_id INTEGER,account_id INTEGER REFERENCES accounts(id),parent_key TEXT,body TEXT);
-                INSERT INTO comments VALUES(11,42,7,NULL,'root'),(12,42,7,'local-11','reply');
+                INSERT INTO comments(id,post_id,account_id,parent_key,body) VALUES(11,42,7,NULL,'root'),(12,42,7,'local-11','reply');
             `);
         } finally {
             db.close();
@@ -112,7 +114,7 @@ test('отсутствие связи с аккаунтом не маскиру�
     const db = new DatabaseSync(':memory:');
     try {
         db.exec(`CREATE TABLE comments(id INTEGER PRIMARY KEY,post_id INTEGER,account_id INTEGER,parent_key TEXT,body TEXT);
- INSERT INTO comments VALUES(1,1,999,NULL,'body')`);
+ INSERT INTO comments(id,post_id,account_id,parent_key,body) VALUES(1,1,999,NULL,'body')`);
         expect(() => migrate(db)).toThrow(/foreign key/);
         expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 0 });
         expect(db.prepare('SELECT account_id FROM comments').get()).toEqual({ account_id: 999 });
@@ -141,7 +143,7 @@ test('снимок WAL восстанавливает связи и файлы, 
         mkdirSync(join(dir, 'avatars/1'), { recursive: true });
         writeFileSync(join(dir, photo), 'image');
         db.exec(`INSERT INTO accounts VALUES(1,'Reader','test@example.org',X'00',X'00','${photo}');
- INSERT INTO comments VALUES(1,1,1,NULL,'body'),(2,1,1,'local-1','reply');
+ INSERT INTO comments(id,post_id,account_id,parent_key,body) VALUES(1,1,1,NULL,'body'),(2,1,1,'local-1','reply');
  INSERT INTO likes VALUES(1,1,'local-2',1);
  INSERT INTO bookmarks VALUES(1,1,'{}',1);`);
         run('backup', file, archive);

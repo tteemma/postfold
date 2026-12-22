@@ -25,6 +25,7 @@ function DiscussionContent(props: DiscussionProps) {
         published,
         clearPublished,
         clearFilters,
+        edit,
         publish,
         reply,
         toggleLike,
@@ -32,6 +33,9 @@ function DiscussionContent(props: DiscussionProps) {
         replyCounts,
     } = useDiscussion(props);
 
+    const participants = [
+        ...new Set(threads.flatMap(({ comment, replies }) => [comment.name, ...replies.map((reply) => reply.name)])),
+    ];
     return (
         <>
             <CommentControls {...controls} />
@@ -47,16 +51,18 @@ function DiscussionContent(props: DiscussionProps) {
                     </Button>
                 </S.Summary>
             )}
-            <PublishCommentForm postId={props.id} onPublished={publish} />
+            <PublishCommentForm participants={participants} postId={props.id} onPublished={publish} />
             {threads.map((thread) => (
                 <CommentThread
                     key={thread.key}
+                    participants={participants}
                     id={props.id}
                     thread={thread}
                     published={published}
                     onToggleReplies={clearPublished}
                     hidden={!visible.has(thread)}
                     onReply={reply}
+                    onEdit={edit}
                     onLike={toggleLike}
                     likedReplies={likedReplies}
                     replyCounts={replyCounts}

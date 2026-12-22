@@ -4,7 +4,7 @@ import type { Activity, Filters, Sort, Thread } from './types';
 
 /**
  * Объединяет публикации вкладки с серверным снимком. При совпадении локальных ID
- * побеждает снимок, а для собственных комментариев используется текущий профиль.
+ * побеждает более свежая правка, при равенстве — снимок, а для собственных комментариев используется текущий профиль.
  * Префикс источника разделяет ключи API и SQLite с одинаковым номером.
  */
 export function threadsFor(comments: readonly CommentData[], activity: Activity, viewer?: Account | null): Thread[] {
@@ -12,8 +12,9 @@ export function threadsFor(comments: readonly CommentData[], activity: Activity,
     const remote: CommentData[] = [];
     for (const comment of activity.added) local.set(comment.id, comment);
     for (const comment of comments) {
-        if (comment.author) local.set(comment.id, comment);
-        else remote.push(comment);
+        if (comment.author) {
+            if ((local.get(comment.id)?.revision ?? 0) <= (comment.revision ?? 0)) local.set(comment.id, comment);
+        } else remote.push(comment);
     }
     const replies = new Map<string, CommentData[]>();
     const roots: CommentData[] = [];
